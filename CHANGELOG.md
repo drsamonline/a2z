@@ -3,6 +3,21 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.11.0 — 2026-11-29
+
+The last untested path has a test, and the plan is complete.
+
+**O8 — audio.** It was the one action with no assertion, because it needed a decodable
+file. The suite now builds one: 0.6 s of 440 Hz, 8 kHz, 16-bit mono, written as a WAV in
+the test itself — no binary fixture, nothing to go stale. WebAudio decodes it,
+MediaRecorder records it as Opus, and the assertion checks the output name and that the
+bitrate the user chose is the bitrate reported back.
+
+That closes the list: every action in the app now has an automated assertion behind it.
+
+221 assertions: 147 in `test-node.js`, 74 in `browser-check.js`, 60 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.10.0 — 2026-11-29
 
 A v7 archive is still refused — but its header is read rather than ignored, and four of the

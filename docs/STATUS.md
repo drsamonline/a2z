@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.10.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.11.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -29,7 +29,7 @@ Version: 2.10.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 14 | ZIP extraction with path sanitisation | `compression.js` `unzip()` | `test-node.js`: 3 entries restored |
 | 15 | Office / OpenDocument repacked entry by entry, returned unchanged if it grew | `compression.js` `repack()`, `app.js` `repackOffice()` | `test-node.js`: repack keeps every entry |
 | 16 | Image conversion (JPEG / PNG / WebP, 3 qualities) | `app.js` `convertImage()` | browser suite: page loads, tools wired |
-| 17 | Audio → Opus via WebAudio + MediaRecorder | `app.js` `transcodeAudio()` | code path present; no automated assertion |
+| 17 | Audio → Opus via WebAudio + MediaRecorder | `app.js` `transcodeAudio()` | browser suite: *a WAV becomes an Opus recording* |
 | 18 | Minifier: HTML, XML, SVG, CSS, JS, JSON, JSONL, notebooks | `app.js` `minifyText()` | code path present; no automated assertion |
 | 19 | PDF re-save with object streams | `app.js` `optimizePdf()` + `pdf-lib` | code path present; no automated assertion |
 | 20 | Every result labelled smaller / same / larger against its input | `app.js` `resultRow()` | browser suite: *the saving is reported as a percentage* |
@@ -123,10 +123,10 @@ Version: 2.10.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 147 | `node test-node.js` |
-| Headless Chromium | 71 | `node browser-check.js` |
+| Headless Chromium | 74 | `node browser-check.js` |
 | Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **218** | plus 60 fields and 3,000 mutations |
+| **Total assertions** | **221** | plus 60 fields and 3,000 mutations |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
@@ -152,8 +152,8 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 | O2 | `a2z` missing from the fleet nav in `kosh`, `lexora`, `compfactory` | not cloned, not named by the owner | same one-line insert as the other four repos |
 | ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
 | ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |
-| O5 | ~~No assertion for minify or PDF~~ | **done** — both have one; audio still has none (it needs a decodable fixture) | — |
-| O8 | Audio has no automated assertion | needs a decodable fixture committed | the path is exercised by hand |
+| ~~O5~~ | ~~No assertion for minify, PDF or audio~~ | **done** — all three have one | — |
+| ~~O8~~ | ~~Audio has no automated assertion~~ | **done** — the suite builds its own WAV | browser suite: 3 audio assertions |
 | O7 | ~~The worker pool is one worker~~ | **done** — two, capped by `hardwareConcurrency` | — |
 | ~~O6~~ | ~~No stated input ceilings~~ | **done** — 250 MB / 750 MB / 500 MB, stated and enforced | `LIMITS` in `app.js` |
 
