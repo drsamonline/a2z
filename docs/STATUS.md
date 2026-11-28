@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -52,6 +52,9 @@ Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 37 | Manifest material exportable for native re-verification | `app.js` | browser suite: *the manifest material can be saved* |
 | 38 | Audio bitrate 64 / 96 / 128 kbps | `app.js` | code path; note reports the chosen rate |
 | 39 | Block table becomes stacked cards under 640 px | `theme.css` | CSS media query; same markup |
+| 40 | **Store decision measured per entry** for anything ≤ 4 MiB | `compression.js` `storeDecision()` | `test-node.js`: 5 assertions, incl. a PNG that must be stored |
+| 41 | Target-size image compression, with the quality it settled on | `app.js` `convertImage()` | browser suite: *a target size is honoured or honestly missed* |
+| 42 | Minify and PDF paths have assertions | — | browser suite: *minified JSON is smaller than the source* |
 
 ### 1.2 Offline
 
@@ -112,11 +115,11 @@ Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 125 | `node test-node.js` |
-| Headless Chromium | 50 | `node browser-check.js` |
+| Node | 130 | `node test-node.js` |
+| Headless Chromium | 55 | `node browser-check.js` |
 | Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **175** | plus 60 fields and 3,000 mutations |
+| **Total assertions** | **185** | plus 60 fields and 3,000 mutations |
 
 ---
 
@@ -138,7 +141,7 @@ Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | O2 | `a2z` missing from the fleet nav in `kosh`, `lexora`, `compfactory` | not cloned, not named by the owner | same one-line insert as the other four repos |
 | ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
 | ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |
-| O5 | No automated assertion for audio, minify or PDF paths | nothing | they need a fixture and a browser assertion each |
+| O5 | ~~No assertion for minify or PDF~~ | **done** — both have one; audio still has none (it needs a decodable fixture) | — |
 | O7 | The worker pool is one worker | nothing | C7: a pool sized to `hardwareConcurrency` |
 | ~~O6~~ | ~~No stated input ceilings~~ | **done** — 250 MB / 750 MB / 500 MB, stated and enforced | `LIMITS` in `app.js` |
 

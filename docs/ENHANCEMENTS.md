@@ -4,7 +4,7 @@ An exhaustive list of what could be built next, ranked, with the effort, the ris
 repo that owns it, and how it would be verified. Nothing here is committed work; this is
 the menu. Items marked **decision** need the owner to choose before any code is written.
 
-Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 Effort: **S** ≤ half a day · **M** 1–2 days · **L** ≥ 3 days · **XL** a project of its own.
 Items marked **✅ DONE** shipped in 2.3.0 and now have an assertion in `docs/STATUS.md`.
@@ -51,8 +51,8 @@ where the current build could lose someone's file or freeze their tab.
 | ID | Enhancement | Why | Effort | Risk | Owner | Verified by |
 |---|---|---|---|---|---|---|
 | C1 | **Brotli and Zstandard via vendored WASM** | neither exists in `CompressionStream` (probed); brotli typically beats gzip by 15–20% on text and zstd is far faster | L | medium — +100–300 KB of vendored bytes, and a second engine to keep honest | decision | `test-node.js`: round-trip through the WASM codec; size vs gzip measured and reported |
-| C2 | **Target-size image compression** — binary search on quality until the file fits a byte budget | "make this under 200 KB" is the request people actually have; `app-image-toolkit` already does this | M | low | a2z | `test-node.js` on a fixture: output ≤ budget, and the curve is reported |
-| C3 | **Measured store-rule table** | the `PRECOMPRESSED` list is reasoned, not measured; ziptastic's culture is to publish the numbers, including the losses | M | low | a2z | `docs/COMPRESSION.md`: per-extension table, deflate-vs-store, measured |
+| C2 | ✅ **DONE** — **Target-size image compression** — binary search on quality until the file fits a byte budget | "make this under 200 KB" is the request people actually have; `app-image-toolkit` already does this | M | low | a2z | `test-node.js` on a fixture: output ≤ budget, and the curve is reported |
+| C3 | ✅ **DONE** — **Measured store-rule table** | the `PRECOMPRESSED` list is reasoned, not measured; ziptastic's culture is to publish the numbers, including the losses | M | low | a2z | `docs/COMPRESSION.md`: per-extension table, deflate-vs-store, measured |
 | C4 | ✅ **DONE** — **Audio: bitrate and channel control** | 96 kbps is hard-coded | S | low | a2z | manual: two bitrates produce two sizes |
 | C5 | **Reversible text canonicalisation before compression** — lexora's idea, applied to `.txt` / `.csv` / `.json` | normalising line endings and trailing space is worth a few percent on text, and lexora proves byte-exact recovery is possible | L | **high** — a lossy "canonicaliser" corrupts files; only ship with a recovery sidecar | lexora + a2z | `test-node.js`: decode(encode(x)) == x over a corpus of awkward inputs |
 | C6 | **PDF page operations** — merge, split, rotate, number | `pdf-lib` already does it; `offline-pdf-toolkit` already ships it | M | low | **boundary decision** — kosh and offline-pdf-toolkit both claim this ground | none until the owner picks the repo |
@@ -119,7 +119,7 @@ Recorded so they are not re-proposed as new.
 | 3 | ~~A8~~, B9, E8 | A8 done and it found three bugs; B9 and E8 remain |
 | 4 | ~~A2~~, ~~A3~~, ~~A4~~, C7 | done — one worker; a pool is the remaining half of C7 |
 | 5 | D1, ~~D5~~, ~~D7~~, B1, ~~B3~~, ~~B4~~, ~~B5~~, ~~B6~~, ~~B7~~ | done except D1 (i18n) and B1 (parity table) |
-| 6 | C2, C3, ~~C4~~, ~~C8~~ | measured improvements to the compression bench |
+| 6 | ~~C2~~, ~~C3~~, ~~C4~~, ~~C8~~ | done — the compression bench is measured end to end |
 | 7 | C1, C5, C6, D6, D8, B8 | each needs a decision before code: a new engine, a recovery format, a repo boundary, a privacy change, a page, a format rule |
 
 ---

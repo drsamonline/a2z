@@ -13,6 +13,8 @@ const qualityWrap = document.getElementById('quality-wrap');
 const qualitySelect = document.getElementById('quality-select');
 const levelWrap = document.getElementById('level-wrap');
 const audioWrap = document.getElementById('audio-wrap');
+const targetWrap = document.getElementById('target-wrap');
+const targetSize = document.getElementById('target-size');
 const audioSelect = document.getElementById('audio-select');
 const processButton = document.getElementById('process-button');
 const statusBox = document.getElementById('status');
@@ -242,6 +244,7 @@ function updateOptions() {
   formatWrap.classList.toggle('hidden', !needsImageOptions || !qualitySelect.value);
   levelWrap.classList.toggle('hidden', !LEVEL_ACTIONS.has(action));
   if (audioWrap) audioWrap.classList.toggle('hidden', action !== 'audio');
+  if (targetWrap) targetWrap.classList.toggle('hidden', action !== 'image');
   notice.classList.toggle('hidden', !hasAction);
   notice.textContent = NOTICES[action] || NOTICES.auto;
   document.querySelectorAll('.level-pick').forEach(button => {
@@ -343,11 +346,41 @@ async function convertImage(file) {
     }
     context.drawImage(image, 0, 0);
     const mime = `image/${formatSelect.value === 'jpeg' ? 'jpeg' : formatSelect.value}`;
-    const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('This image format is not supported by your browser.')), mime, Number(qualitySelect.value)));
+    const encode = quality => new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('This image format is not supported by your browser.')), mime, quality));
+    const budget = targetSize && targetSize.value ? Number(targetSize.value) * 1024 : 0;
+    let blob;
+    let usedQuality = Number(qualitySelect.value);
+    let note;
+    if (budget > 0) {
+      // C2 — the highest quality that still fits. Seven encoder calls at the very worst.
+      let low = 0.2;
+      let high = 0.95;
+      blob = await encode(high);
+      usedQuality = high;
+      if (blob.size > budget) {
+        for (let step = 0; step < 6 && high - low > 0.02; step++) {
+          const mid = (low + high) / 2;
+          const attempt = await encode(mid);
+          if (attempt.size <= budget) {
+            blob = attempt;
+            usedQuality = mid;
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+      }
+      note = blob.size <= budget ?
+        `fits ${Math.round(budget / 1024)} KB at quality ${Math.round(usedQuality * 100)}%` :
+        `could not reach ${Math.round(budget / 1024)} KB — smallest was ${prettySize(blob.size)} at quality ${Math.round(usedQuality * 100)}%`;
+    } else {
+      blob = await encode(usedQuality);
+    }
     if (blob.type !== mime) throw new Error('Your browser cannot create that image format. Try JPEG or PNG.');
     return {
       blob,
-      name: outputName(file.name, formatSelect.value === 'jpeg' ? 'jpg' : formatSelect.value)
+      name: outputName(file.name, formatSelect.value === 'jpeg' ? 'jpg' : formatSelect.value),
+      note: note
     };
   } finally {
     URL.revokeObjectURL(url);
@@ -676,6 +709,7 @@ processButton.addEventListener('click', async () => {
           }
           for (const output of outputs) {
             outputFiles.push(output);
+            window.__lastOutput = output.blob;
             resultRow(output, outputs.length > 1 ? 0 : file.size);
           }
           successes++;

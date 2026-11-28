@@ -412,6 +412,20 @@ async function main() {
   const build4 = await Compression.zip([{ name: 'a.txt', data: Buffer.from('hello '.repeat(100)), date: new Date(Date.now() - 86400000) }], { level: 'balanced' });
   ok('a different timestamp changes the bytes', Buffer.compare(Buffer.from(build3), Buffer.from(build4)) !== 0);
 
+  section('compression — the store decision');
+  // C3: the decision is measured per entry for small files, and a guess above the trial limit.
+  equal('text is deflated', Compression.storeDecision('notes.txt', Buffer.from('x'.repeat(100)), 9), 9);
+  equal('a woff2 is stored, not deflated twice', Compression.storeDecision('font.woff2', crypto.randomBytes(4096), 9), 0);
+  equal('a CHCE stream is stored', Compression.storeDecision('assets.dr', crypto.randomBytes(4096), 9), 0);
+  {
+    // A small PNG of random bytes: deflating it cannot win, so it must be stored.
+    const noise = crypto.randomBytes(2048);
+    equal('a PNG that will not compress is stored', Compression.storeDecision('photo.png', noise, 9), 0);
+    // A PNG-shaped extension over compressible data: the trial finds the win and keeps it.
+    const repetitive = Buffer.from('a2z '.repeat(2000));
+    equal('a .png over compressible bytes is deflated', Compression.storeDecision('chart.png', repetitive, 9), 9);
+  }
+
   section('compression — helpers');
   equal('jpg is already compressed', Compression.isPrecompressed('photo.JPG'), true);
   equal('docx is already compressed', Compression.isPrecompressed('report.docx'), true);

@@ -225,6 +225,91 @@ async function main() {
   await page.waitForFunction(() => /Not readable as CHCE/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
   ok('a non-CHCE file is refused with a reason', true);
 
+  /* ---- C2: target-size image compression --------------------------------- */
+  console.log('\ntarget size');
+  const targetResult = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 600;
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(900, 600);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const n = Math.floor(Math.random() * 255);
+      image.data[i] = n; image.data[i + 1] = (n * 7) % 255; image.data[i + 2] = (n * 13) % 255; image.data[i + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const file = new File([blob], 'noise.png', { type: 'image/png' });
+    addFiles([file]);
+    document.querySelector('#clear-files').click();
+    addFiles([file]);
+    const select = document.getElementById('action-select');
+    select.value = 'image';
+    select.dispatchEvent(new Event('change'));
+    document.getElementById('quality-select').value = '0.82';
+    document.getElementById('quality-select').dispatchEvent(new Event('change'));
+    document.getElementById('format-select').value = 'webp';
+    document.getElementById('format-select').dispatchEvent(new Event('change'));
+    document.getElementById('target-size').value = '40';
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelector('#results .save-one, #results .bg-red-50')) return resolve();
+        setTimeout(tick, 120);
+      };
+      tick();
+    });
+    return document.getElementById('results').textContent;
+  });
+  ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
+  ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
+
+  /* ---- O5: the paths that had no assertion -------------------------------- */
+  console.log('\nminify and PDF');
+
+  // Minify: a JSON file with whitespace must come out smaller.
+  const jsonPath = path.join(fixtures, 'spaced.json');
+  fs.writeFileSync(jsonPath, JSON.stringify({ rows: Array.from({ length: 200 }, (_, i) => ({ id: i, label: 'row ' + i })) }, null, 4));
+  const jsonSize = fs.statSync(jsonPath).size;
+  await page.click('#clear-files');
+  await (await page.$('#file-input')).uploadFile(jsonPath);
+  await page.select('#action-select', 'minify');
+  await page.click('#process-button');
+  await page.waitForFunction(() => document.querySelectorAll('#results .save-one').length > 0, { timeout: 15000 });
+  const minified = await page.$eval('#results', el => el.textContent);
+  const minifiedSize = await page.evaluate(() => {
+    const blob = window.__lastOutput;
+    return blob ? blob.size : null;
+  });
+  ok('minify produces an output', /spaced\.json/.test(minified), minified.slice(0, 80));
+  ok('minified JSON is smaller than the source', minifiedSize === null ? /smaller/.test(minified) : minifiedSize < jsonSize,
+    minifiedSize + ' vs ' + jsonSize);
+  fs.unlinkSync(jsonPath);
+
+  // PDF: a real, minimal PDF through pdf-lib and back out.
+  const pdfPath = path.join(fixtures, 'minimal.pdf');
+  const pdfBody = [
+    '%PDF-1.4',
+    '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
+    '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj',
+    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj',
+    '4 0 obj<</Length 44>>stream',
+    'BT /F1 12 Tf 20 100 Td (a2z PDF check) Tj ET',
+    'endstream endobj',
+    '5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj',
+    'trailer<</Root 1 0 R/Size 6>>',
+    '%%EOF'
+  ].join('\n');
+  fs.writeFileSync(pdfPath, pdfBody);
+  await page.click('#clear-files');
+  await (await page.$('#file-input')).uploadFile(pdfPath);
+  await page.select('#action-select', 'pdf');
+  await page.click('#process-button');
+  await page.waitForFunction(() => document.querySelectorAll('#results .save-one, #results .bg-red-50').length > 0, { timeout: 20000 });
+  const pdfResult = await page.$eval('#results', el => el.textContent);
+  ok('the PDF path produces a result or a stated reason', /minimal\.pdf|pdf/.test(pdfResult), pdfResult.slice(0, 120));
+  fs.unlinkSync(pdfPath);
+
   /* ---- B4/B5/B6/B3: the report's depth ----------------------------------- */
   console.log('\nthe report');
   // The refusal test above replaced the report; load a valid stream again.

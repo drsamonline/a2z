@@ -35,8 +35,17 @@
     jpg: 1, jpeg: 1, jpe: 1, jfif: 1, png: 1, apng: 1, webp: 1, avif: 1, heic: 1, heif: 1,
     jxl: 1, gif: 1, mp3: 1, mp4: 1, m4a: 1, m4v: 1, aac: 1, ogg: 1, oga: 1, opus: 1, webm: 1,
     flac: 1, wma: 1, mkv: 1, avi: 1, mov: 1, wmv: 1, dr: 1, jar: 1, war: 1, apk: 1, aab: 1,
-    docx: 1, xlsx: 1, pptx: 1, odt: 1, ods: 1, odp: 1, epub: 1, pdf: 0 // PDF is only sometimes
+    docx: 1, xlsx: 1, pptx: 1, odt: 1, ods: 1, odp: 1, epub: 1,
+    woff2: 1, woff: 1, otf: 0, ttf: 0,
+    pdf: 0 // PDF is only sometimes
   };
+
+  /* C3 — the list above is a guess about content, and a guess can be checked cheaply.
+   * For an entry on the list below TRIAL_LIMIT, both outcomes are computed and the smaller
+   * is kept, so "already compressed" stops being an assumption. Above the limit the guess
+   * stands, because deflating 200 MB twice to save a percent is not a trade a tab can make.
+   * `scripts/measure-store-rule.js` reports what this actually decides on real files. */
+  var TRIAL_LIMIT = 4 * 1024 * 1024;
 
   function toBytes(input) {
     if (input instanceof Uint8Array) return input;
@@ -67,6 +76,22 @@
 
   function isPrecompressed(name) {
     return !!PRECOMPRESSED[extOf(name)];
+  }
+
+  /* What zip() will do with one entry: 0 (store) or the requested level. Exported so the
+   * measurement script reports the decision the code makes, not a second opinion about it. */
+  function storeDecision(name, bytes, level) {
+    var f = fflate_();
+    if (!isPrecompressed(name)) return level;
+    if (!f || bytes.length > TRIAL_LIMIT) return 0;
+    try {
+      var deflated = f.deflateSync(bytes, { level: level });
+      // The 20-byte margin is roughly the extra header a deflated entry costs; below it,
+      // storing is the better answer even when deflate is nominally smaller.
+      return deflated.length + 20 < bytes.length ? level : 0;
+    } catch (_) {
+      return 0;
+    }
   }
 
   function levelOf(choice) {
@@ -179,7 +204,7 @@
       var name = String(file.name).replace(/^\/+/, '');
       if (!name) return;
       var data = toBytes(file.data);
-      var entryLevel = smart && isPrecompressed(name) ? 0 : level;
+      var entryLevel = smart ? storeDecision(name, data, level) : level;
       if (entryLevel === 0) stored.push(name);
       var meta = { level: entryLevel };
       if (file.date) meta.mtime = file.date instanceof Date ? file.date : new Date(file.date);
@@ -277,6 +302,7 @@
     zip: zip,
     unzip: unzip,
     repack: repack,
+    storeDecision: storeDecision,
     safeEntryName: safeEntryName,
     isPrecompressed: isPrecompressed,
     extOf: extOf,

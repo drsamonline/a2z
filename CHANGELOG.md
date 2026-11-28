@@ -3,6 +3,32 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.6.0 — 2026-11-29
+
+The store rule was measured, and it was wrong in both directions.
+
+**C3 — the "already compressed, so store it" list.** `scripts/measure-store-rule.js`
+deflates every file in the repository at level 9 and reports the decision the code makes
+against the result. Two findings: a `.woff2` was being deflated for 0.1%, and a PNG was
+being stored although the two PNGs here deflate by **2.1% and 8.5%** — a PNG's own deflate
+is per scanline, not over the whole file.
+
+The fix is not a better list. For an entry at or under 4 MiB, `storeDecision()` computes
+both outcomes and keeps the smaller, with a 20-byte margin for the header a deflated entry
+costs; above 4 MiB the list stands, because deflating 200 MB twice to save a percent is not
+a trade a tab can make. `woff2` and `woff` joined the list; PNG is no longer trusted either
+way. The measurement is in `docs/COMPRESSION.md`, with the corpus named and its bias stated.
+
+**C2 — target size for images.** Give a budget in KB and the encoder searches for the
+highest quality that fits: at most seven encoder calls, and the result says which quality it
+settled on. When the budget cannot be reached, it says that too, with the smallest it got.
+
+**O5 — the paths that had no assertion.** Minify now has one (a spaced JSON file must come
+out smaller) and PDF has one (a real minimal PDF through `pdf-lib` and back out).
+
+185 assertions: 130 in `test-node.js`, 55 in `browser-check.js`, 60 cross-checked fields
+against the engine, and 3,000 fuzz iterations.
+
 ## 2.5.0 — 2026-11-29
 
 The report learned to be read, and the reader was fuzzed.
