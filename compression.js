@@ -215,6 +215,24 @@
     });
   }
 
+  /* A5 — an entry name comes from an archive someone else built, so it is untrusted.
+   * Strips the drive prefix, every `..` segment, control characters and a leading slash,
+   * so the name cannot escape the folder the files are saved into. */
+  function safeEntryName(name) {
+    var clean = String(name == null ? '' : name)
+      .replace(/\\/g, '/')                 // Windows separators
+      .replace(/^[a-zA-Z]:/, '')            // drive prefix
+      .replace(/[\u0000-\u001f\u007f]/g, '') // control characters
+      .replace(/^\/+/, '');                 // leading slashes
+    var parts = [];
+    clean.split('/').forEach(function (part) {
+      if (!part || part === '.') return;
+      if (part === '..') return;            // a traversal segment is dropped, not resolved
+      parts.push(part);
+    });
+    return parts.join('/');
+  }
+
   function ratio(original, compressed) {
     return original ? compressed / original : 0;
   }
@@ -250,6 +268,7 @@
     zip: zip,
     unzip: unzip,
     repack: repack,
+    safeEntryName: safeEntryName,
     isPrecompressed: isPrecompressed,
     extOf: extOf,
     levelOf: levelOf,

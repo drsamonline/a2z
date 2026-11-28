@@ -79,6 +79,7 @@ phase table in `README.md` after every phase, and commit as
 | 3 | The CHCE reader: header, blocks, trailer, offset table, manifest digest | `test-node.js`: a stream written to `block_writer.cpp` parses; an edited digest fails; a v7 stream is refused; a stub changes nothing | ✅ done (2.0.0) |
 | 4 | The report UI: header grid, block table, fourteen checks, copy/save | `browser-check.js`: *the manifest digest is verified in the browser*, *every integrity check passes* | ✅ done (2.0.0) |
 | 5 | Family adoption: `PROJECT_OVERVIEW.md`, this file, local badges, phase table, `docs/shot.png`, the fleet nav | `browser-check.js` and `test-node.js` both green; badges regenerated from the counts they claim; the nav names all eight members | ✅ done (2.1.1) |
+| 5.1 | Hardening: input ceilings, reproducible archives, containment, and **fixtures written by the real engine** | all four engine fixtures parse and verify; a `--parallel` stream is not failed; a shrinking Layer 0 is a fact; the manifest is checked even when another check fails | ✅ done (2.3.0) |
 
 ### Phases not started
 
@@ -107,8 +108,8 @@ phase table in `README.md` after every phase, and commit as
 ## 6. Verification
 
 ```bash
-node test-node.js        # 64 assertions — the reader, the engine, byte arithmetic
-node browser-check.js    # 30 assertions — the page, driven in headless Chromium
+node test-node.js        # 117 assertions — the reader, the engine, byte arithmetic
+node browser-check.js    # 36 assertions — the page, driven in headless Chromium
 ```
 
 Both must pass before a commit is called done. The numbers above are the counts the

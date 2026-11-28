@@ -185,10 +185,16 @@ async function main() {
   const versionCheck = v7Report.checks.find(c => c.name === 'version');
   ok('a v7 stream is reported as older, not read as v8', versionCheck && !versionCheck.ok, JSON.stringify(versionCheck));
 
-  const badFlags = buildStream({ flags: 0xff });
-  const badFlagsReport = DrInspect.parse(badFlags.bytes);
-  const flagsCheck = badFlagsReport.checks.find(c => c.name === 'flags');
-  ok('reserved flag bits are flagged', flagsCheck && !flagsCheck.ok);
+  // All eight flag bits are allocated in the current engine, so a byte of 0xff is a valid
+  // stream that happens to set every one of them. The reader must name them, not refuse it.
+  const allFlags = buildStream({ flags: 0xff });
+  const allFlagsReport = DrInspect.parse(allFlags.bytes);
+  const flagsCheck = allFlagsReport.checks.find(c => c.name === 'flags');
+  ok('a byte with every flag bit set is accepted', flagsCheck && flagsCheck.ok, JSON.stringify(flagsCheck));
+  equal('every flag bit is named', allFlagsReport.header.flagList.length, 8);
+  ok('the names are the engine\'s, not placeholders',
+    allFlagsReport.header.flagList.every(f => !/reserved/i.test(f.name)),
+    allFlagsReport.header.flagList.map(f => f.name).join(', '));
 
   const truncated = DrInspect.parse(stream.bytes.slice(0, stream.bytes.length - 6));
   ok('a stream truncated inside its trailer is refused', !!truncated.error, truncated.error);
@@ -209,6 +215,65 @@ async function main() {
   ok('a size that does not add up is caught',
     !!lyingReport.error || lyingReport.checks.some(c => c.name === 'block sizes' && !c.ok),
     lyingReport.error || '');
+
+  /* -------------------------------------------------- CHCE: the engine's own streams */
+  section('CHCE v8 — streams written by ziptastic 1.4.5');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const FIXTURES = path.join(__dirname, 'tests', 'fixtures');
+
+  const expectations = [
+    { file: 'note.dr', blocks: 1, modes: ['RAW'], access: 'archive', crc: 'ac1f6c13' },
+    { file: 'prose.dr', blocks: 1, modes: ['PPMD'], access: 'archive', crc: 'bc086722' },
+    { file: 'table.dr', blocks: 1, modes: ['LZMA2_FALLBACK'], access: 'archive', crc: 'ad746d0c' },
+    { file: 'parallel-blocks.dr', blocks: 4, modes: ['PPMD', 'PPMD', 'PPMD', 'PPMD'], access: 'independent', crc: 'c4ea4abd' }
+  ];
+
+  for (const expected of expectations) {
+    const bytes = new Uint8Array(fs.readFileSync(path.join(FIXTURES, expected.file)));
+    const real = DrInspect.parse(bytes);
+    ok(expected.file + ': parses', !real.error, real.error || '');
+    if (real.error) continue;
+    equal(expected.file + ': version', real.header.version, 8);
+    equal(expected.file + ': blocks', real.blocks.length, expected.blocks);
+    equal(expected.file + ': modes', real.blocks.map(b => b.modeName).join(','), expected.modes.join(','));
+    equal(expected.file + ': block access', real.header.blockAccess, expected.access);
+    equal(expected.file + ': crc32 of the original', real.header.crc32Hex, expected.crc);
+    ok(expected.file + ': every check passes', real.ok, real.checks.filter(c => !c.ok).map(c => c.name + ' — ' + c.detail).join(' | '));
+    const verification = await DrInspect.verify(real, webSha);
+    ok(expected.file + ': manifest digest verifies', verification.ok);
+  }
+
+  // The flag byte has eight allocated bits. A --parallel stream sets bit 4; a reader that
+  // calls bits 3-7 "reserved" reports a good archive as broken, which is what this reader
+  // did before these fixtures existed.
+  const parallel = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'parallel-blocks.dr'))));
+  ok('a --parallel stream is not reported as failing', parallel.ok);
+  ok('the parallel flag is named', parallel.header.flagList.some(f => f.name === 'parallel'), JSON.stringify(parallel.header.flagList));
+  ok('block access matches ziptastic info', parallel.header.blockAccessText === 'each block decodes on its own (--parallel)');
+
+  // Layer 0 is not one-directional: the CSV numeric transform shrinks its input.
+  const numeric = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'table.dr'))));
+  ok('the numeric transform shrank the stream', numeric.header.originalSize < numeric.header.trueSize,
+    numeric.header.originalSize + ' vs ' + numeric.header.trueSize);
+  const layerCheck = numeric.checks.find(c => c.name === 'layer 0 effect');
+  ok('a shrinking Layer 0 is reported as a fact, not a failure', layerCheck && layerCheck.ok, JSON.stringify(layerCheck));
+  ok('the wording says smaller, not larger', /smaller/.test(layerCheck.detail), layerCheck.detail);
+
+  // The manifest must be checked even when another check has failed.
+  // A block whose declared plaintext size no longer adds up to original_size: the blocks
+  // still parse, one check fails, and the manifest must still be recomputed.
+  const source = new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'prose.dr')));
+  const broken = Uint8Array.from(source);
+  const firstOffset = DrInspect.parse(source).blocks[0].offset;
+  broken[firstOffset + 1] = 0x05; // prose.dr's usize varint, made too small
+  const brokenReport = DrInspect.parse(broken);
+  ok('the damaged stream still parses its blocks', brokenReport.blocks.length === 1, brokenReport.error || '');
+  ok('the size check fails', brokenReport.checks.some(c => c.name === 'block sizes' && !c.ok));
+  const brokenVerification = await DrInspect.verify(brokenReport, webSha);
+  ok('the manifest is still checked on a stream that failed elsewhere', brokenVerification.checked === true,
+    JSON.stringify(brokenVerification).slice(0, 120));
+  ok('and it catches the edit', brokenVerification.ok === false);
 
   /* ------------------------------------------------------------- compression */
   section('compression — gzip, deflate, ZIP');
@@ -271,6 +336,27 @@ async function main() {
   const repackedEntries = await Compression.unzip(repacked);
   equal('a repacked container keeps every entry', repackedEntries.length, 2);
   ok('repacking a container does not lose the XML', repackedEntries.some(e => e.name === 'word/document.xml'));
+
+  section('compression — containment and reproducibility');
+  // A5: an entry name comes from someone else's archive.
+  equal('a traversal segment is dropped', Compression.safeEntryName('../../etc/passwd'), 'etc/passwd');
+  equal('a deep traversal is dropped', Compression.safeEntryName('a/../../../b.txt'), 'a/b.txt');
+  equal('a leading slash is stripped', Compression.safeEntryName('/absolute/path.txt'), 'absolute/path.txt');
+  equal('a drive prefix is stripped', Compression.safeEntryName('C:\\Windows\\system.ini'), 'Windows/system.ini');
+  equal('control characters are removed', Compression.safeEntryName('a\u0000b\u001fc.txt'), 'abc.txt');
+  equal('an empty name stays empty', Compression.safeEntryName(''), '');
+  equal('a plain name is untouched', Compression.safeEntryName('folder/file.txt'), 'folder/file.txt');
+
+  // A7: the same files and the same fixed timestamp must produce the same bytes.
+  const fixedDate = new Date(Date.UTC(1980, 0, 1));
+  const reproInput = [{ name: 'a.txt', data: Buffer.from('hello '.repeat(100)), date: fixedDate }];
+  const build1 = await Compression.zip(reproInput, { level: 'balanced' });
+  const build2 = await Compression.zip(reproInput, { level: 'balanced' });
+  ok('two builds with a fixed timestamp are byte-identical', Buffer.compare(Buffer.from(build1), Buffer.from(build2)) === 0);
+  const drifting = [{ name: 'a.txt', data: Buffer.from('hello '.repeat(100)), date: new Date() }];
+  const build3 = await Compression.zip(drifting, { level: 'balanced' });
+  const build4 = await Compression.zip([{ name: 'a.txt', data: Buffer.from('hello '.repeat(100)), date: new Date(Date.now() - 86400000) }], { level: 'balanced' });
+  ok('a different timestamp changes the bytes', Buffer.compare(Buffer.from(build3), Buffer.from(build4)) !== 0);
 
   section('compression — helpers');
   equal('jpg is already compressed', Compression.isPrecompressed('photo.JPG'), true);

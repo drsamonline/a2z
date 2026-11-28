@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.1.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -33,6 +33,12 @@ Version: 2.1.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 18 | Minifier: HTML, XML, SVG, CSS, JS, JSON, JSONL, notebooks | `app.js` `minifyText()` | code path present; no automated assertion |
 | 19 | PDF re-save with object streams | `app.js` `optimizePdf()` + `pdf-lib` | code path present; no automated assertion |
 | 20 | Every result labelled smaller / same / larger against its input | `app.js` `resultRow()` | browser suite: *the saving is reported as a percentage* |
+| 21 | Block access reported the way `ziptastic info` reports it | `dr-inspect.js`, `app.js` | `test-node.js`: *block access matches ziptastic info* |
+| 22 | Input ceilings — 250 MB per file, 750 MB per selection, 500 MB unpacked — stated and enforced | `app.js` `LIMITS` | browser suite: *an over-limit file is refused* |
+| 23 | Reproducible archive toggle: one fixed timestamp, byte-identical rebuilds | `app.js`, `compression.js` | `test-node.js`: *two builds with a fixed timestamp are byte-identical* |
+| 24 | Entry-name sanitiser, tested directly | `compression.js` `safeEntryName()` | `test-node.js`: 7 containment assertions |
+| 25 | Block table labelled for a screen reader (`caption`, `scope`) | `app.js` | browser suite: *the block table is labelled for a screen reader* |
+| 26 | Focus moves to the results after a run; `aria-busy` during it | `app.js` | code path; heading carries `tabindex="-1"` |
 
 ### 1.2 Offline
 
@@ -69,13 +75,31 @@ Version: 2.1.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 39 | Screenshots captured from the running page, not mocked up | `scripts/shot.js` |
 | 40 | `.nojekyll`, `404.html`, `.gitignore` | files present |
 
+### 1.4b Proven against the engine
+
+| # | Capability | Evidence |
+|---|---|---|
+| 41 | Four `.dr` fixtures written by ziptastic 1.4.5, not by this repo | `tests/fixtures/`, `scripts/make-fixtures.sh` |
+| 42 | All four parse clean and their manifest digest verifies | `test-node.js` — 36 fixture assertions |
+| 43 | A `--parallel` stream (flag `0x10`) is accepted, not failed | `test-node.js`: *a `--parallel` stream is not reported as failing* |
+| 44 | A shrinking Layer 0 is reported as a fact | `test-node.js`: *a shrinking Layer 0 is reported as a fact, not a failure* |
+| 45 | The manifest is checked even when another check failed | `test-node.js`: *and it catches the edit* |
+
+### 1.4c Three bugs the engine's own output found
+
+| # | Bug | Consequence before the fix |
+|---|---|---|
+| B1 | Flag bits 3–7 treated as reserved | every `--parallel` archive reported as **failing** |
+| B2 | Layer 0 assumed to expand | every CSV with the numeric transform reported as **failing** |
+| B3 | Manifest checked only if all other checks passed | the strongest signal skipped exactly when it mattered |
+
 ### 1.5 Test counts
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 64 | `node test-node.js` |
-| Headless Chromium | 30 | `node browser-check.js` |
-| **Total** | **94** | — |
+| Node | 117 | `node test-node.js` |
+| Headless Chromium | 36 | `node browser-check.js` |
+| **Total** | **153** | — |
 
 ---
 
@@ -95,10 +119,10 @@ Version: 2.1.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 |---|---|---|---|
 | O1 | GitHub Pages is not enabled, so `drsamonline.github.io/a2z/` 404s | the GitHub App returns 403 on the Pages API | needs one click: Settings → Pages → branch `main`, `/` root |
 | O2 | `a2z` missing from the fleet nav in `kosh`, `lexora`, `compfactory` | not cloned, not named by the owner | same one-line insert as the other four repos |
-| O3 | `MANIFEST.json` freshness is manual | nothing | a CI step could regenerate and diff, as the badges do |
-| O4 | No golden `.dr` fixture from a real engine release | needs a `ziptastic` Linux release binary run once | the synthetic streams in `test-node.js` follow `block_writer.cpp` but were not produced by it |
+| ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
+| ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |
 | O5 | No automated assertion for audio, minify or PDF paths | nothing | they need a fixture and a browser assertion each |
-| O6 | No stated input ceilings | nothing | `smlz` states 100 MB per file; a2z states nothing |
+| ~~O6~~ | ~~No stated input ceilings~~ | **done** — 250 MB / 750 MB / 500 MB, stated and enforced | `LIMITS` in `app.js` |
 
 ### 2.3 Browser capability, measured not assumed
 
@@ -126,5 +150,6 @@ error message says so.
 | A `.dr` payload is never decoded | no WASM build of the engine exists; the codecs are native | README, `docs/ZIPTASTIC.md`, the report UI |
 | v7 and earlier are refused, not read | v7 has no offset table; a reader that guessed would read the manifest as offsets | `dr-inspect.js` check *version* |
 | A PDF re-save may not shrink a file | `pdf-lib` re-serialises, it does not recompress scans | the notice above the PDF action |
+| The page holds 250 MB per file in memory | it is a tab, not a workstation; the ceiling is stated in the drop zone and enforced on add | `LIMITS` in `app.js` |
 | A repacked package may be returned unchanged | images inside are already compressed | `repackOffice()` note |
 | `-25.2% saved` is displayed as `25.2% larger` | a negative saving is not a saving | `renderDrReport()` ratio row |

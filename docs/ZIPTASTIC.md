@@ -65,6 +65,40 @@ within the first 4 MiB behind a stub), records the stub length, and adds it to e
 offset to reach the bytes. `test-node.js` asserts exactly this: the stored offset is
 unchanged by a 512-byte stub, and the file position shifts by 512.
 
+## The flag byte
+
+All eight bits are allocated. `docs/FORMAT.md` v1 called bits 3–7 reserved; the header is
+the source of truth, and the engine sets bit 4 on every `--parallel` stream — which is why
+a reader that treats them as reserved reports a perfectly good archive as broken.
+
+| bit | mask | name | meaning |
+|---|---|---|---|
+| 0 | `0x01` | coarse index | the coarse (SREP-style) index was consulted while parsing |
+| 1 | `0x02` | max ratio | `--max-ratio` was in effect: context mixing was allowed |
+| 2 | `0x04` | precompression | Layer 0 semantic precompression fired on at least one block |
+| 3 | `0x08` | x86 BCJ | the BCJ transform was applied to the stream |
+| 4 | `0x10` | parallel | every block is self-contained, so blocks may be decoded in parallel |
+| 5 | `0x20` | dedup | a coarse dedup stage ran before block splitting |
+| 6 | `0x40` | JPEG | a JPEG was recompressed with brunsli before block splitting |
+| 7 | `0x80` | GIF | a GIF was recompressed from LZW to palette indices |
+
+**Block access** is derived from bit 4, the way `ziptastic info` derives it: set means
+"each block decodes on its own (`--parallel`)", clear means "archive mode: a block may
+reference an earlier one". The report shows the same sentence the CLI prints.
+
+## Layer 0 goes both ways
+
+The transforms are not one-directional, and assuming they were was a bug in this reader.
+
+| Direction | Example | Effect on `original_size` vs `true_size` |
+|---|---|---|
+| expands | container inflation (ZIP, gzip, PDF), PNG/JPEG one level down | `original_size` is **larger** |
+| shrinks | the CSV/TSV numeric transform — delta + varint beats the digits | `original_size` is **smaller** |
+
+`tests/fixtures/table.dr` is the shrinking case: 57,473 bytes of CSV become 34,467 before
+any backend runs. The report says "Layer 0 shrank … 40.0% smaller", and it is reported as
+a fact, never as a failure.
+
 ## The manifest, and what it proves
 
 The manifest is, per block in order: the mode byte, `usize` and `csize` as varints, and
@@ -92,7 +126,7 @@ Fourteen checks, each reported with its own verdict:
 | flags | a reserved flag bit is set, which the format forbids |
 | layer bits | a Layer 0 bit this format does not allocate is set |
 | block count | zero blocks, or more blocks than there are transformed bytes |
-| true size | Layer 0 shrank the data — reported as information, not as an error |
+| layer 0 effect | never fails: reports whether Layer 0 expanded, shrank or left the length alone |
 | trailer tail | `ZTOX` missing: truncated inside the offset table |
 | trailer marker | `ZTIX` is not where the block count says it must be |
 | trailer count | the header and the trailer disagree |
@@ -108,6 +142,22 @@ The mode byte and the three Layer 0 bytes are decoded into names rather than lef
 because a table of numbers tells a reader nothing. `RANS_CTX`, `BWT_BSC`, `PPMD`,
 `LZMA2_FALLBACK`, `CM_ZPAQ`; `CSV/TSV numeric columns`, `gzip inflation`, `CD sector ECC`,
 `xz stream`, and the rest.
+
+## The fixtures are the engine's, not this reader's
+
+`tests/fixtures/` holds four `.dr` files written by **ziptastic 1.4.5**:
+
+| File | What it exercises |
+|---|---|
+| `note.dr` | one RAW block |
+| `prose.dr` | one PPMd block |
+| `table.dr` | the Layer 0 numeric transform — the shrinking case |
+| `parallel-blocks.dr` | `--parallel`: flag `0x10`, four self-contained PPMd blocks |
+
+The first run against them found three bugs that no synthetic stream could: the flag byte
+read as three bits with five "reserved", Layer 0 assumed to expand, and the manifest
+checked only when every other check had already passed. `scripts/make-fixtures.sh`
+regenerates them from a fixed-seed corpus.
 
 ## Reproducing the fixtures
 

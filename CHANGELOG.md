@@ -3,6 +3,57 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.3.0 — 2026-11-29
+
+Tested against the engine's own output for the first time — and it found three bugs in
+this reader that no synthetic stream could.
+
+**The fixtures.** `tests/fixtures/` now holds four `.dr` files written by **ziptastic
+1.4.5**, downloaded from its release page and run here: one RAW block, one PPMd block, one
+CSV that trips the numeric Layer 0 transform, and one `--parallel` stream with four
+self-contained blocks. `scripts/make-fixtures.sh` regenerates them from a fixed-seed
+corpus, and `tests/fixtures/README.md` records what each one exercises.
+
+**What they caught.**
+
+1. **The flag byte was read as three bits with five "reserved".** All eight are allocated
+   (`docs/FORMAT.md` v1 was stale), and `--parallel` sets bit 4 — so every parallel archive
+   was reported as **failing**. The reader now names all eight: coarse index, max ratio,
+   precompression, x86 BCJ, parallel, dedup, JPEG, GIF.
+2. **Layer 0 was assumed to expand.** The CSV numeric transform *shrinks* its input —
+   `table.dr` goes 57,473 → 34,467 bytes before any backend runs — so a perfectly good
+   archive was reported as failing. The check is now "layer 0 effect", reports both
+   directions, and never fails.
+3. **The manifest digest was checked only if every other check had already passed.** The
+   strongest structural signal in the format was skipped exactly when something else was
+   wrong. It now runs whenever the block set parsed.
+
+**Block access**, derived from flag bit 4 the way `ziptastic info` derives it: "each block
+decodes on its own (--parallel)" or "archive mode: a block may reference an earlier one".
+The report and the copied text both show it.
+
+**Ceilings, stated and enforced.** 250 MB per file, 750 MB per selection, 500 MB
+unpacked. Shown in the drop zone, refused on add with the limit named, and the unpacked
+total is checked before extraction — a small archive can expand enormously.
+
+**Reproducible archives.** A toggle that gives every entry one fixed timestamp, so two runs
+over the same files produce the same bytes. Without it a ZIP carries the build time and
+nothing can be hashed or diffed.
+
+**Containment, tested directly.** `Compression.safeEntryName()` strips drive prefixes,
+`..` segments, control characters and leading slashes; seven assertions cover it, including
+`../../etc/passwd` → `etc/passwd`.
+
+**Accessibility.** The block table gained a `<caption>` and `scope="col"`; results carry
+`aria-busy` during a run and focus moves to the results heading when it finishes.
+
+**MANIFEST gate in CI.** `scripts/manifest.py --check` compares the committed manifest
+against the tree, ignoring the timestamp — which is why the check has a `--check` mode
+rather than a `git diff` (a regenerated file always differs by its own `updated` field).
+
+153 assertions: 117 in `test-node.js` (36 of them against the engine's fixtures), 36 in
+`browser-check.js`.
+
 ## 2.2.0 — 2026-11-29
 
 Two documents that say what is done and what is not, and the fleet nav finished

@@ -23,6 +23,17 @@ const engineLine = document.getElementById('engine-line');
 let files = [];
 let outputFiles = [];
 let level = 'balanced';
+let reproducible = false;
+
+/* A1 — stated ceilings. A browser tab has a memory budget, and a page that attempts a
+ * 4 GB archive without saying so is a page that dies mid-run and takes the user's work
+ * with it. These are the numbers the UI shows and the code enforces; the unpacked total
+ * is the one that matters most, because a small archive can expand enormously. */
+const LIMITS = {
+  file: 250 * 1024 * 1024,
+  selection: 750 * 1024 * 1024,
+  unpacked: 500 * 1024 * 1024
+};
 
 /* ---------------------------------------------------------------- file types */
 
@@ -59,11 +70,23 @@ function resetResults() {
 }
 
 function addFiles(list) {
+  const refused = [];
   for (const file of list) {
-    if (!files.some(existing => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified)) files.push(file);
+    if (file.size > LIMITS.file) {
+      refused.push(`${file.name} is ${prettySize(file.size)} — over the ${prettySize(LIMITS.file)} per-file limit`);
+      continue;
+    }
+    if (files.some(existing => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified)) continue;
+    const projected = files.reduce((sum, existing) => sum + existing.size, 0) + file.size;
+    if (projected > LIMITS.selection) {
+      refused.push(`adding ${file.name} would take the queue to ${prettySize(projected)} — over the ${prettySize(LIMITS.selection)} selection limit`);
+      continue;
+    }
+    files.push(file);
   }
   resetResults();
   renderFiles();
+  if (refused.length) setStatus(refused.join('. ') + '. Nothing was added for those files.', 'error');
 }
 
 function renderFiles() {
@@ -135,6 +158,20 @@ document.querySelectorAll('.level-pick').forEach(button => button.addEventListen
   level = button.dataset.level;
   updateOptions();
 }));
+
+const reproducibleToggle = document.getElementById('reproducible');
+if (reproducibleToggle) {
+  reproducibleToggle.addEventListener('change', () => {
+    reproducible = reproducibleToggle.checked;
+  });
+}
+
+// A7 — one fixed timestamp for every entry, so two runs over the same files produce the
+// same bytes. Without it a ZIP carries the build time and nothing can be hashed or diffed.
+const REPRODUCIBLE_DATE = new Date(Date.UTC(1980, 0, 1, 0, 0, 0));
+function entryDate() {
+  return reproducible ? REPRODUCIBLE_DATE : undefined;
+}
 
 /* ------------------------------------------------------------------- options */
 
@@ -373,7 +410,8 @@ async function repackOffice(file) {
   if (legacyOfficeExt.has(extOf(file.name))) {
     const archived = await Compression.zip([{
       name: file.name,
-      data: bytes
+      data: bytes,
+      date: entryDate()
     }], {
       level,
       smart: true
@@ -442,9 +480,14 @@ async function gunzipFile(file) {
 
 async function unzipFile(file) {
   const entries = await Compression.unzip(new Uint8Array(await file.arrayBuffer()));
+  const total = entries.reduce((sum, entry) => sum + entry.data.length, 0);
+  if (total > LIMITS.unpacked) {
+    throw new Error('This archive unpacks to ' + prettySize(total) + ', over the ' +
+      prettySize(LIMITS.unpacked) + ' limit this page will hold in memory. Extract it in parts, or use a desktop tool.');
+  }
   const folder = baseName(file.name);
   return entries.map(entry => {
-    const safe = entry.name.replace(/^\/+/, '').replace(/\.\.(\/|\\|$)/g, '');
+    const safe = Compression.safeEntryName(entry.name) || 'unnamed';
     return {
       blob: bytesBlob(entry.data),
       name: `${folder}/${safe}`
@@ -487,7 +530,8 @@ async function processFile(file) {
     if (actionSelect.value === 'auto' && action !== 'zip') {
       const archived = await Compression.zip([{
         name: file.name,
-        data: new Uint8Array(await file.arrayBuffer())
+        data: new Uint8Array(await file.arrayBuffer()),
+        date: entryDate()
       }], {
         level: 'balanced',
         smart: true
@@ -529,6 +573,7 @@ processButton.addEventListener('click', async () => {
   if (!files.length) return;
   processButton.disabled = true;
   processButton.querySelector('span').textContent = 'Working…';
+  results.setAttribute('aria-busy', 'true');
   outputFiles = [];
   results.innerHTML = '';
   results.classList.remove('hidden');
@@ -544,7 +589,8 @@ processButton.addEventListener('click', async () => {
       const entries = [];
       for (const file of files) entries.push({
         name: file.name,
-        data: new Uint8Array(await file.arrayBuffer())
+        data: new Uint8Array(await file.arrayBuffer()),
+        date: entryDate()
       });
       const archived = await Compression.zip(entries, {
         level,
@@ -583,10 +629,18 @@ processButton.addEventListener('click', async () => {
     processButton.querySelector('span').textContent = 'Run action';
   }
 
+  results.removeAttribute('aria-busy');
   if (successes) {
     setStatus(`${successes} of ${files.length} file${files.length === 1 ? '' : 's'} handled.`, successes === files.length ? 'success' : 'info');
     downloadAllButton.classList.toggle('hidden', outputFiles.length < 2);
   } else if (files.length) setStatus('No files could be processed. Check the messages below and try another action.', 'error');
+  // D3 — a keyboard user has no way to know the run finished. Move focus to the first
+  // result so the next Tab lands somewhere useful.
+  const firstResult = results.querySelector('.save-one, .bg-red-50');
+  if (firstResult) {
+    const heading = results.querySelector('[data-results-heading]');
+    if (heading) heading.focus();
+  }
 });
 
 downloadAllButton.addEventListener('click', async () => {
@@ -596,7 +650,8 @@ downloadAllButton.addEventListener('click', async () => {
     const entries = [];
     for (const output of outputFiles) entries.push({
       name: output.name,
-      data: new Uint8Array(await output.blob.arrayBuffer())
+      data: new Uint8Array(await output.blob.arrayBuffer()),
+      date: entryDate()
     });
     const archived = await Compression.zip(entries, {
       level: 'balanced',
@@ -694,6 +749,7 @@ function renderDrReport(report, filename) {
       ${drHeaderRow('payload bytes', s.payloadBytes.toLocaleString() + ' B')}
       ${drHeaderRow('framing overhead', s.overheadBytes.toLocaleString() + ' B')}
       ${drHeaderRow('crc32 of original', '<span class="dr-mono">' + h.crc32Hex + '</span>', true)}
+      ${drHeaderRow('block access', escapeHtml(h.blockAccessText))}
     </dl>
     <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <div class="border border-[#ececec] bg-[#fbfbfb] p-2">
@@ -708,7 +764,8 @@ function renderDrReport(report, filename) {
     <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Block table — ${report.blocks.length} entries, from the v8 offset table</p>
     <div class="mt-1 overflow-x-auto border border-[#ececec]">
       <table class="dr-table">
-        <thead><tr><th>#</th><th>offset</th><th>backend</th><th>plain</th><th>payload</th><th>ratio</th><th>sha-256</th></tr></thead>
+        <caption class="sr-only">Block table: ${report.blocks.length} blocks, with the offset, backend, plaintext size, payload size, ratio and per-block SHA-256 of each</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">offset</th><th scope="col">backend</th><th scope="col">plain</th><th scope="col">payload</th><th scope="col">ratio</th><th scope="col">sha-256</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
@@ -739,6 +796,7 @@ function drTextReport(report, filename) {
   const h = report.header;
   lines.push('format: v' + h.version + '  blocks: ' + h.blockCount + '  true size: ' + h.trueSize + '  after layer 0: ' + h.originalSize);
   lines.push('crc32: ' + h.crc32Hex + '  ratio: ' + (report.summary.ratio * 100).toFixed(1) + '% of original');
+  lines.push('block access: ' + h.blockAccessText);
   lines.push('layers: ' + (h.layerList.map(l => l.name).join(', ') || 'none'));
   lines.push('');
   lines.push('checks:');

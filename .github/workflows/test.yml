@@ -16,6 +16,8 @@ jobs:
           node-version: '20'
       - name: Unit and format tests
         run: node test-node.js
+      - name: MANIFEST.json is not stale
+        run: python3 scripts/manifest.py --check
 
   browser:
     runs-on: ubuntu-latest

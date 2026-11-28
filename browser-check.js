@@ -205,6 +205,8 @@ async function main() {
   ok('the manifest digest is verified in the browser', /manifest digest/.test(report) && !/✕/.test(report), report.slice(0, 200));
   ok('the backends are named', /RANS_CTX/.test(report) && /BWT_BSC/.test(report) && /RAW/.test(report));
   ok('the layer 0 transform is shown', /CSV\/TSV numeric columns/.test(report), report.slice(0, 400));
+  ok('block access is reported', /block access/.test(report) && /archive mode/.test(report), report.slice(0, 400));
+  ok('the block table is labelled for a screen reader', (await page.$eval('#dr-report table caption', el => el.textContent)).includes('Block table'));
   ok('the stream flag is shown', /max ratio/.test(report));
   ok('the block table has a row per block', (await page.$$eval('#dr-report .dr-table tbody tr', rows => rows.length)) === 3);
   ok('every integrity check passes', (await page.$$eval('#dr-report .dr-check', els => els.filter(e => /✕/.test(e.textContent)).length)) === 0);
@@ -216,6 +218,35 @@ async function main() {
   await (await page.$('#dr-input')).uploadFile(notDr);
   await page.waitForFunction(() => /Not readable as CHCE/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
   ok('a non-CHCE file is refused with a reason', true);
+
+  /* ---- A1: the ceilings are stated and enforced --------------------------- */
+  console.log('\nlimits');
+  await page.click('#clear-files');
+  await new Promise(r => setTimeout(r, 100));
+  const ceiling = await page.evaluate(() => {
+    const big = new File(['x'], 'huge.bin');
+    Object.defineProperty(big, 'size', { value: 300 * 1024 * 1024 });
+    addFiles([big]);
+    return {
+      count: document.getElementById('file-count').textContent,
+      status: document.getElementById('status').textContent
+    };
+  });
+  ok('an over-limit file is refused', ceiling.count === '' , 'queue shows: ' + ceiling.count);
+  ok('the refusal names the limit', /250(\.0)? MB per-file limit/.test(ceiling.status), ceiling.status);
+
+  /* ---- A7: the reproducible toggle exists and is wired -------------------- */
+  console.log('\nreproducible archives');
+  await page.select('#action-select', 'zip');
+  await new Promise(r => setTimeout(r, 100));
+  ok('the reproducible toggle is offered for ZIP', await page.$eval('#reproducible', el => el.offsetParent !== null));
+  const identical = await page.evaluate(async () => {
+    const date = new Date(Date.UTC(1980, 0, 1));
+    const one = await Compression.zip([{ name: 'a.txt', data: new TextEncoder().encode('a2z '.repeat(200)), date }], { level: 'balanced' });
+    const two = await Compression.zip([{ name: 'a.txt', data: new TextEncoder().encode('a2z '.repeat(200)), date }], { level: 'balanced' });
+    return one.length === two.length && one.every((b, i) => b === two[i]);
+  });
+  ok('two archives with a fixed timestamp are identical in the browser', identical === true);
 
   /* ---- the fleet nav ------------------------------------------------------ */
   console.log('\nthe CHCE fleet nav');

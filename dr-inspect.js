@@ -59,12 +59,21 @@
     PLUGIN: 'a backend loaded from a plugin; the plugin must be present to decode'
   };
 
-  // flags bits (format.hpp, kFlagMask).
+  // flags bits — all eight are allocated in the current engine (format.hpp, Flags).
+  // docs/FORMAT.md v1 called bits 3-7 reserved; the header is the source of truth and
+  // the engine now sets bit 4 on every --parallel stream, so a reader that treats those
+  // bits as reserved reports a perfectly good archive as broken.
   var FLAG_NAMES = [
     ['coarse index', 'the coarse (SREP-style) index was consulted while parsing'],
     ['max ratio', '--max-ratio was in effect: context mixing was allowed'],
-    ['precompression', 'Layer 0 semantic precompression fired on at least one block']
+    ['precompression', 'Layer 0 semantic precompression fired on at least one block'],
+    ['x86 BCJ', 'the BCJ transform was applied to the stream'],
+    ['parallel', 'every block is self-contained, so blocks may be decoded in parallel'],
+    ['dedup', 'a coarse dedup stage ran before block splitting'],
+    ['JPEG', 'a JPEG was recompressed with brunsli before block splitting'],
+    ['GIF', 'a GIF was recompressed from LZW to palette indices']
   ];
+  var FLAG_MASK = 0xff;
 
   // Layer 0 transforms, in bit order per byte. Names from LayerFlags / LayerFlags2 /
   // LayerFlags3. `layers` is the size AFTER these ran; `true_size` is what the caller
@@ -274,6 +283,12 @@
         blockCount: blockCount.value,
         crc32: crc,
         crc32Hex: ('0000000' + crc.toString(16)).slice(-8),
+        // kFlagParallel: blocks are self-contained. Absent means a block may reference
+        // data in an earlier one, which is why a single block cannot be decoded alone.
+        blockAccess: (flags & 0x10) ? 'independent' : 'archive',
+        blockAccessText: (flags & 0x10) ?
+          'each block decodes on its own (--parallel)' :
+          'archive mode: a block may reference an earlier one',
         headerLength: headerLength
       };
 
@@ -281,17 +296,27 @@
       check('version', version === SUPPORTED_VERSION,
         version === SUPPORTED_VERSION ? 'format v8' :
           'format v' + version + ' — this reader implements v8; v7 and earlier have no block table and are refused by ziptastic too');
-      var reservedFlags = flags & ~0x07;
-      check('flags', reservedFlags === 0, reservedFlags === 0 ? 'no reserved flag bits set' : 'reserved flag bits set: 0x' + reservedFlags.toString(16));
+      var reservedFlags = flags & ~FLAG_MASK;
+      var setFlags = report.header.flagList.map(function (f) { return f.name; });
+      check('flags', reservedFlags === 0,
+        reservedFlags === 0 ?
+          (setFlags.length ? 'all eight bits allocated; set: ' + setFlags.join(', ') : 'none set') :
+          'bits outside the flag mask are set: 0x' + reservedFlags.toString(16));
       var reservedLayers = (layers & ~0xff) | (layers2 & ~0xff) | (layers3 & ~0x1f);
       check('layer bits', reservedLayers === 0, reservedLayers === 0 ? 'every set transform bit is allocated' : 'unallocated layer bits set: 0x' + reservedLayers.toString(16));
       check('block count', blockCount.value > 0 && blockCount.value <= original.value,
         blockCount.value + ' block' + (blockCount.value === 1 ? '' : 's') + ' for ' + original.value + ' transformed bytes');
-      check('true size', trueSize.value <= original.value || original.value === 0,
+      // Layer 0 is not one-directional: the CSV numeric transform shrinks its input
+      // (delta + varint beats the digits), while container inflation expands it. So this
+      // is reported as a fact and never as a failure — the engine did what it meant to.
+      check('layer 0 effect', true,
         trueSize.value === original.value ?
           'Layer 0 did not change the length' :
-          'Layer 0 expanded ' + trueSize.value + ' → ' + original.value + ' bytes (' +
-            (trueSize.value ? ((original.value / trueSize.value - 1) * 100).toFixed(1) + '% larger' : 'n/a') + ')');
+          original.value > trueSize.value ?
+            'Layer 0 expanded ' + trueSize.value + ' → ' + original.value + ' bytes (' +
+              (trueSize.value ? ((original.value / trueSize.value - 1) * 100).toFixed(1) + '% larger' : 'n/a') + ')' :
+            'Layer 0 shrank ' + trueSize.value + ' → ' + original.value + ' bytes (' +
+              (trueSize.value ? ((1 - original.value / trueSize.value) * 100).toFixed(1) + '% smaller' : 'n/a') + ')');
 
       // ---- trailer, located from the end without parsing a block -------------------
       if (bytes.length < start + headerLength + 4) throw new Error('truncated: no room for a trailer');
@@ -419,8 +444,11 @@
    * WebCrypto in the browser, node:crypto in tests. Kept as a parameter so this module
    * has no platform dependency. */
   function verify(report, digest) {
-    if (!report || !report.ok || !report.trailer) {
-      return Promise.resolve({ checked: false, ok: false, detail: 'the stream did not parse, so there is nothing to verify' });
+    // Deliberately not gated on report.ok. The manifest is the strongest structural
+    // signal the format has, and a stream that failed some other check is exactly when a
+    // reader most wants to know whether the block set itself is intact.
+    if (!report || !report.trailer || !report.blocks.length) {
+      return Promise.resolve({ checked: false, ok: false, detail: 'the stream did not parse far enough to have a block set to verify' });
     }
     var material = manifestBytes(report.blocks);
     return Promise.resolve(digest(material)).then(function (hash) {
@@ -434,7 +462,7 @@
           'computed ' + computed.slice(0, 16) + '…, the trailer stores ' + report.trailer.manifestSha256.slice(0, 16) + '…'
       });
       report.verified = match;
-      report.ok = report.ok && match;
+      report.ok = report.checks.every(function (c) { return c.ok; });
       return { checked: true, ok: match, computed: computed, stored: report.trailer.manifestSha256, material: material };
     });
   }

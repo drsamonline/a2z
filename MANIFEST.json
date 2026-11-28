@@ -3,263 +3,305 @@
   "locked": false,
   "files": {
     "index.html": {
-      "sha": "36c56c81c65ecb719caffc8118f28bfe28aa0067",
+      "sha": "1daf65c1fa999e3b5bdcfdde1069e007e99e9972",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "theme.css": {
       "sha": "9a7670cd9650c7392d8466df584b83dad5f10510",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "app.js": {
-      "sha": "a506078750cd083edddba00f1462e1759d6127d9",
+      "sha": "4d1c1426df7796653d0f07fc764df8ca31e3d1e1",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "compression.js": {
-      "sha": "16bb4cce99c3a4bf131bef0c02a1cf203b4175cc",
+      "sha": "48b10ce58e9a1c27d5e7ffb01b22cbf49f8dac75",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "dr-inspect.js": {
-      "sha": "d2a23865b18452872a3b981707b40333c52b2cb7",
+      "sha": "60b59aadae06e864cf0780964f9eb20356e3deba",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "styles/app.css": {
-      "sha": "2ab822cc7e621bc778ad63d684db63fd94f267d6",
+      "sha": "e9a493a0b8546ee31bd4cebe7871da159ef060ae",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "vendor/export-kit.js": {
       "sha": "036ca02d45b864d2bba9096be7a689fce5a2cfe5",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "vendor/fflate.min.js": {
       "sha": "6b817937c0865f2411956a6934491ba35edbf5f4",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "vendor/pdf-lib.min.js": {
       "sha": "edb12c72cdaa11b608eb5967cf1531892b7f3b31",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "assets/fonts/dm-sans-var.woff2": {
       "sha": "01383d7e5c4340847b8fe4570ad0458e6582989d",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "assets/fonts/manrope-var.woff2": {
       "sha": "f3122c17df2a36e4971193cc53c1ed8dba44f22f",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "assets/icon.svg": {
       "sha": "887bed2d3fbb5e81d576c2ed1ad715f328021e87",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "README.md": {
-      "sha": "dc3be67e5e18f20f340123aaa1e81bb0ddbedf95",
+      "sha": "c021a704a12aac185dbc4b965077f2c69c606591",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "LICENSE": {
       "sha": "295d4f7d26d1170a1e38f43c2cb47df84c046c86",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "NOTICE.md": {
       "sha": "861ac7ed5c769fa04c7986249f29b3bb7db21899",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "PRIVACY.md": {
       "sha": "067de6e937cbee5db0531210c5a4383c5112002d",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "SECURITY.md": {
       "sha": "7932bf95541e17dff49b47bd1cbb7cca185ef211",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "CHANGELOG.md": {
-      "sha": "88b5acdb6de48cbdd1c9e0e823ab9c8098797af7",
+      "sha": "64d702c3c5f85a93357174e748498ea718fc2631",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "VERSION": {
-      "sha": "ccbccc3dc62631f22ff358ac418e52401ec770b4",
+      "sha": "276cbf9e2858c779297bb9f73b34170302949ec4",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "PROJECT_OVERVIEW.md": {
       "sha": "736262039fc0c4644f276fdb57ee0358789b1304",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "AGENT_PROMPT.md": {
-      "sha": "ea2842d5af41df7ff467513687fe03154c9ffa46",
+      "sha": "b44b17c27ac9a08225bd87aad378970d2ac44198",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/ZIPTASTIC.md": {
-      "sha": "7a792a5223bdb47e97999d8016c8c60e6f2d6391",
+      "sha": "bd249ae246e81df0d7b207cd22fe7e1af94aebac",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/COMPRESSION.md": {
       "sha": "7890493dc6c3c3251de64a050420b7531a1f6752",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/STATUS.md": {
-      "sha": "e362cde7b3b710f826fe8012f777e5bd3436443d",
+      "sha": "c626d86be753cb34c30c964efc88683786bdfd39",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/ENHANCEMENTS.md": {
-      "sha": "893ef6b71db45b2f7ff1c497512bcf806ccec798",
+      "sha": "87170923b123dd2fac2a67062b74cb40fdc7eedf",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/shot.png": {
-      "sha": "ddca7a67484d0605e5819fa34cad331cfa44fe10",
+      "sha": "65291c88965a3971f17a7c416ef74b46d80d1eb9",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/shot-dr.png": {
-      "sha": "0052e1dfd827bd81d5fd847ac8e9908a262c6c57",
+      "sha": "109ffcdca5e9cc3cafd7aded9b370dd60d140b7e",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/assets/badge-live.svg": {
       "sha": "3d99e9095cba898637af9e9814fcda81833edc86",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/assets/badge-build.svg": {
       "sha": "aa091febe421cc7abb7860a89dd39d3fe61b5c45",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/assets/badge-tests.svg": {
-      "sha": "02fbe62bb341270994da6738ea4811e412ea4e5d",
+      "sha": "809c15b5af9f46dcac03bb9a4f457a71e277187c",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/assets/badge-licence.svg": {
       "sha": "aa2ba519925e991c2baea8d9de58793e240497af",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/assets/badge-offline.svg": {
       "sha": "cbd0043baffee3f9a4f899696203e596dc8943e9",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "docs/assets/badge-deps.svg": {
       "sha": "6042a548b6a4eb779ca1a8016ebf245db1d1bba3",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "scripts/build-styles.sh": {
       "sha": "50023e008c8d357086320c2bcfc3bd1e2d4498d8",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "scripts/badges.py": {
       "sha": "bdbac950a4dbb4a6bcf9de75775ea9b4e771f1f5",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "scripts/manifest.py": {
+      "sha": "1956ba3fe538642699ca29f5ea957b76e3e75a84",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
     },
     "scripts/shot.js": {
       "sha": "ba70d34051073cd8c1336e3ed7f26f3e86064bdf",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "scripts/make-fixtures.sh": {
+      "sha": "20b162280af5ad6a9140d953c08b6e5151d9dbd9",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "tests/fixtures/README.md": {
+      "sha": "aff8b483c646224c7c959d773e380ea18f9527bf",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "tests/fixtures/note.dr": {
+      "sha": "ddd93566786aa46f41b8bceef9ec36922b44356d",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "tests/fixtures/prose.dr": {
+      "sha": "a6410a222f680fa312b7ec0d68cc35addf13ff9b",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "tests/fixtures/table.dr": {
+      "sha": "de500fdb2a60e0d5dfa4a8e2343eac943d6ba57f",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
+    },
+    "tests/fixtures/parallel-blocks.dr": {
+      "sha": "b84f3257f1985e92b57fd20876c26f62ae1e32a6",
+      "producer": "human",
+      "class": "hand",
+      "at": "2026-11-28T19:48:50Z"
     },
     "404.html": {
       "sha": "2a1a81df41f03b3eddce892bdd4d84aeea79d3d1",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "tailwind.config.js": {
       "sha": "138fe4de2e4a1fdda97bd731fc9553d6f8e71488",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "test-node.js": {
-      "sha": "8574dd4cc748d7ea4118f5bd63d3d19f52c9280c",
+      "sha": "ccf0ccfc503a6985e4667a999386c444071bba85",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "browser-check.js": {
-      "sha": "756a7f0c37cf43bbbbadeacc999f1c2241c9f4c1",
+      "sha": "11e64e2b02a21ed5ff753941519f0ec5f2a0335a",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     ".github/workflows/test.yml": {
-      "sha": "61905f93e3ed645b664dcf272a1420800f73d7a2",
+      "sha": "b762b1c9d6e5cd50bab0d3fd430cb90ac9c6ecff",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     "PAGES.json": {
       "sha": "a39f0f8bfbe99cd0d09da017136b56995bd3c2fe",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     },
     ".nojekyll": {
       "sha": "0519ecba6ea913e21689ec692e81e9e4973fbf73",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T19:43:23Z"
+      "at": "2026-11-28T19:48:50Z"
     }
   },
-  "updated": "2026-11-28T19:43:23Z"
+  "updated": "2026-11-28T19:48:50Z"
 }
