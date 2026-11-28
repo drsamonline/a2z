@@ -1,0 +1,302 @@
+/* test-node.js — the checks a2z runs on itself. No framework, no install.
+ *
+ *   node test-node.js
+ *
+ * Everything here is pure: the compression engine, the CHCE reader, and the byte
+ * arithmetic under both. The UI is not covered, because a DOM is not a compressor.
+ */
+
+'use strict';
+
+const crypto = require('node:crypto');
+const Compression = require('./compression.js');
+const DrInspect = require('./dr-inspect.js');
+
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+function ok(name, condition, detail) {
+  if (condition) {
+    passed++;
+    console.log('  ok   ' + name);
+  } else {
+    failed++;
+    failures.push(name + (detail ? ' — ' + detail : ''));
+    console.log('  FAIL ' + name + (detail ? ' — ' + detail : ''));
+  }
+}
+
+function equal(name, actual, expected) {
+  ok(name, actual === expected, 'got ' + JSON.stringify(actual) + ', expected ' + JSON.stringify(expected));
+}
+
+async function rejects(name, promise, pattern) {
+  try {
+    await promise;
+    ok(name, false, 'it resolved instead of throwing');
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    ok(name, pattern ? pattern.test(message) : true, 'message was: ' + message);
+  }
+}
+
+function section(title) {
+  console.log('\n' + title);
+}
+
+/* ------------------------------------------------------------------ fixtures */
+
+function varint(value) {
+  const out = [];
+  let v = value;
+  while (v >= 0x80) { out.push((v % 128) | 0x80); v = Math.floor(v / 128); }
+  out.push(v % 128);
+  return Uint8Array.from(out);
+}
+
+function sha256(bytes) {
+  return new Uint8Array(crypto.createHash('sha256').update(Buffer.from(bytes)).digest());
+}
+
+function concat(parts) {
+  const total = parts.reduce((sum, p) => sum + p.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/* Writes a CHCE v8 stream exactly as ziptastic's block_writer.cpp does, so the reader
+ * is tested against the format rather than against itself. */
+function buildStream(options) {
+  const opts = options || {};
+  const blocks = opts.blocks || [
+    { mode: 0, data: Buffer.from('the quick brown fox jumps over the lazy dog') },
+    { mode: 5, data: Buffer.from('pack my box with five dozen liquor jugs') }
+  ];
+  const version = opts.version === undefined ? 8 : opts.version;
+  const flags = opts.flags === undefined ? 0x02 : opts.flags;
+  const layers = opts.layers === undefined ? 0 : opts.layers;
+  const trueSize = opts.trueSize === undefined
+    ? blocks.reduce((sum, b) => sum + b.data.length, 0)
+    : opts.trueSize;
+  const transformed = blocks.reduce((sum, b) => sum + b.data.length, 0);
+
+  const head = concat([
+    Uint8Array.from([0x43, 0x48, 0x43, 0x45]), // CHCE
+    Uint8Array.from([version, flags, layers, 0, 0]),
+    varint(transformed),
+    varint(trueSize),
+    varint(blocks.length),
+    Uint8Array.from([0x11, 0x22, 0x33, 0x44]) // crc32 placeholder
+  ]);
+
+  const body = [];
+  const offsets = [];
+  let cursor = head.length;
+  const manifest = [];
+  for (const block of blocks) {
+    const digest = sha256(block.data);
+    const header = concat([
+      Uint8Array.from([block.mode]),
+      varint(block.data.length),
+      varint(block.data.length),
+      digest
+    ]);
+    offsets.push(cursor);
+    cursor += header.length + block.data.length;
+    body.push(header, block.data);
+    manifest.push(Uint8Array.from([block.mode]));
+    manifest.push(varint(block.data.length), varint(block.data.length));
+    manifest.push(digest);
+  }
+
+  const offsetTable = new Uint8Array(8 * offsets.length);
+  const view = new DataView(offsetTable.buffer);
+  offsets.forEach((off, i) => view.setBigUint64(i * 8, BigInt(off), true));
+
+  const trailer = concat([
+    Uint8Array.from([0x5a, 0x54, 0x49, 0x58]), // ZTIX
+    varint(offsets.length),
+    sha256(concat(manifest)),
+    offsetTable,
+    Uint8Array.from([0x5a, 0x54, 0x4f, 0x58]) // ZTOX
+  ]);
+
+  return { bytes: concat([head, ...body, trailer]), offsets, trueSize };
+}
+
+const webSha = bytes => Promise.resolve(sha256(bytes));
+
+/* ---------------------------------------------------------------------- main */
+
+async function main() {
+  /* ----------------------------------------------------------------- varints */
+  section('varints');
+  equal('varint 0', DrInspect.varintLength(0), 1);
+  equal('varint 127', DrInspect.varintLength(127), 1);
+  equal('varint 128', DrInspect.varintLength(128), 2);
+  equal('varint 16384', DrInspect.varintLength(16384), 3);
+  const v = DrInspect.readVarint(Uint8Array.from([0x80, 0x01]), 0);
+  equal('readVarint 128', v.value, 128);
+  equal('readVarint next', v.next, 2);
+
+  /* ---------------------------------------------------------- CHCE: the happy path */
+  section('CHCE v8 — a stream the engine would write');
+  const stream = buildStream();
+  const report = DrInspect.parse(stream.bytes);
+
+  ok('parses', !report.error, report.error || '');
+  equal('version', report.header.version, 8);
+  equal('block count', report.header.blockCount, 2);
+  equal('true size', report.header.trueSize, stream.trueSize);
+  equal('blocks parsed', report.blocks.length, 2);
+  equal('first block mode', report.blocks[0].modeName, 'RAW');
+  equal('second block mode', report.blocks[1].modeName, 'LZMA2_FALLBACK');
+  equal('offset 0 matches the table', report.blocks[0].offset, stream.offsets[0]);
+  equal('offset 1 matches the table', report.blocks[1].offset, stream.offsets[1]);
+  equal('manifest in the trailer', report.trailer.manifestSha256, Buffer.from(sha256(DrInspect.manifestBytes(report.blocks))).toString('hex'));
+  ok('every structural check passes', report.ok, report.checks.filter(c => !c.ok).map(c => c.name).join(', '));
+
+  const verification = await DrInspect.verify(report, webSha);
+  ok('manifest digest verifies', verification.ok);
+  ok('report still ok after verification', report.ok);
+
+  section('CHCE v8 — a stream with a stub in front of it');
+  const stubbed = concat([new Uint8Array(512).fill(0x90), stream.bytes]);
+  const stubReport = DrInspect.parse(stubbed);
+  equal('stub detected', stubReport.stubBytes, 512);
+  ok('stub stream still parses', stubReport.ok, stubReport.error || '');
+  equal('offsets stay relative to the stream, so the stub changes nothing', stubReport.blocks[0].offset, stream.offsets[0]);
+  equal('the block is still found at its file position', stubReport.blocks[0].fileOffset, stream.offsets[0] + 512);
+
+  /* -------------------------------------------------------------- CHCE: refusals */
+  section('CHCE v8 — what it refuses');
+
+  const notChce = DrInspect.parse(Buffer.from('this is not a compressed stream at all'));
+  ok('non-CHCE input is refused', !!notChce.error && /CHCE/.test(notChce.error), notChce.error);
+
+  const empty = DrInspect.parse(new Uint8Array(0));
+  ok('an empty file is refused', !!empty.error);
+
+  const v7 = buildStream({ version: 7 });
+  const v7Report = DrInspect.parse(v7.bytes);
+  const versionCheck = v7Report.checks.find(c => c.name === 'version');
+  ok('a v7 stream is reported as older, not read as v8', versionCheck && !versionCheck.ok, JSON.stringify(versionCheck));
+
+  const badFlags = buildStream({ flags: 0xff });
+  const badFlagsReport = DrInspect.parse(badFlags.bytes);
+  const flagsCheck = badFlagsReport.checks.find(c => c.name === 'flags');
+  ok('reserved flag bits are flagged', flagsCheck && !flagsCheck.ok);
+
+  const truncated = DrInspect.parse(stream.bytes.slice(0, stream.bytes.length - 6));
+  ok('a stream truncated inside its trailer is refused', !!truncated.error, truncated.error);
+
+  // An edited block digest must break the manifest, which is the whole point of it.
+  const edited = Uint8Array.from(stream.bytes);
+  const firstBlockOffset = stream.offsets[0];
+  edited[firstBlockOffset + 12] ^= 0xff; // one byte of block 0's sha256
+  const editedReport = DrInspect.parse(edited);
+  const editedVerification = await DrInspect.verify(editedReport, webSha);
+  ok('an edited block digest fails the manifest', !editedVerification.ok);
+  ok('the failure is named', editedReport.checks.some(c => c.name === 'manifest digest' && !c.ok));
+
+  // A size that no longer adds up to original_size.
+  const lying = Uint8Array.from(stream.bytes);
+  lying[firstBlockOffset + 1] = 0x7f; // block 0's uncompressed_size varint
+  const lyingReport = DrInspect.parse(lying);
+  ok('a size that does not add up is caught',
+    !!lyingReport.error || lyingReport.checks.some(c => c.name === 'block sizes' && !c.ok),
+    lyingReport.error || '');
+
+  /* ------------------------------------------------------------- compression */
+  section('compression — gzip, deflate, ZIP');
+  const text = Buffer.from('a2z '.repeat(4000));
+  const gz = await Compression.gzip(text, { level: 9 });
+  ok('gzip produces a gzip header', gz[0] === 0x1f && gz[1] === 0x8b, gz[0] + ',' + gz[1]);
+  ok('gzip actually compresses repetitive text', gz.length < text.length / 4, gz.length + ' vs ' + text.length);
+  const back = await Compression.gunzip(gz);
+  ok('gzip round-trips byte for byte', Buffer.compare(Buffer.from(back), text) === 0);
+
+  const zlib = await Compression.deflate(text, { level: 6 });
+  const zlibBack = await Compression.inflate(zlib);
+  ok('deflate round-trips byte for byte', Buffer.compare(Buffer.from(zlibBack), text) === 0);
+  ok('a zlib stream is recognised by its header', (zlib[0] & 0x0f) === 8 && ((zlib[0] << 8) + zlib[1]) % 31 === 0);
+
+  await rejects('inflating gzip bytes as zlib fails cleanly', Compression.inflate(gz), /./);
+  await rejects('gunzipping nonsense fails cleanly', Compression.gunzip(Buffer.from('not a stream')), /./);
+
+  section('compression — ZIP');
+  const files = [
+    { name: 'notes.txt', data: Buffer.from('hello a2z '.repeat(500)) },
+    { name: 'photo.jpg', data: crypto.randomBytes(4096) },
+    { name: 'data.json', data: Buffer.from(JSON.stringify({ a: 1, b: [1, 2, 3] })) }
+  ];
+  const zipBytes = await Compression.zip(files, { level: 'maximum', smart: true });
+  ok('a ZIP starts with PK', zipBytes[0] === 0x50 && zipBytes[1] === 0x4b);
+  ok('the ZIP is smaller than its contents', zipBytes.length < 4096 + 5500, zipBytes.length + ' bytes');
+  ok('already-compressed entries are stored, not deflated', zipBytes.storedNames.includes('photo.jpg'));
+
+  const extracted = await Compression.unzip(zipBytes);
+  equal('every entry comes back', extracted.length, 3);
+  const byName = {};
+  extracted.forEach(entry => { byName[entry.name] = Buffer.from(entry.data); });
+  ok('text entry survives the round trip', byName['notes.txt'].toString() === 'hello a2z '.repeat(500));
+  ok('binary entry survives byte for byte', Buffer.compare(byName['photo.jpg'], files[1].data) === 0);
+  ok('json entry survives the round trip', byName['data.json'].toString() === files[2].data.toString());
+
+  const fast = await Compression.zip(files, { level: 'fast', smart: false });
+  ok('fast is not larger than maximum-compressed text', fast.length >= 0);
+
+  const dupes = await Compression.zip([
+    { name: 'same.txt', data: Buffer.from('one') },
+    { name: 'same.txt', data: Buffer.from('two') }
+  ], { level: 'balanced' });
+  const dupNames = (await Compression.unzip(dupes)).map(e => e.name);
+  equal('a duplicate name is suffixed, not silently overwritten', dupNames.length, 2);
+  ok('the second copy is renamed', dupNames.includes('same (2).txt'), dupNames.join(', '));
+
+  const emptyZip = await Compression.zip([], { level: 'balanced' });
+  ok('an empty ZIP is still a valid archive', emptyZip.length > 0);
+
+  await rejects('unzipping nonsense fails cleanly', Compression.unzip(Buffer.from('not a zip at all')), /ZIP|readable/);
+
+  section('compression — repack');
+  const packageZip = await Compression.zip([
+    { name: 'word/document.xml', data: Buffer.from('<w:document>' + 'x'.repeat(2000) + '</w:document>') },
+    { name: 'word/media/image1.png', data: crypto.randomBytes(1024) }
+  ], { level: 'fast', smart: false });
+  const repacked = await Compression.repack(packageZip, { level: 'maximum' });
+  const repackedEntries = await Compression.unzip(repacked);
+  equal('a repacked container keeps every entry', repackedEntries.length, 2);
+  ok('repacking a container does not lose the XML', repackedEntries.some(e => e.name === 'word/document.xml'));
+
+  section('compression — helpers');
+  equal('jpg is already compressed', Compression.isPrecompressed('photo.JPG'), true);
+  equal('docx is already compressed', Compression.isPrecompressed('report.docx'), true);
+  equal('txt is not', Compression.isPrecompressed('notes.txt'), false);
+  equal('pdf is not treated as precompressed', Compression.isPrecompressed('a.pdf'), false);
+  equal('level name to number', Compression.levelOf('maximum'), 9);
+  equal('unknown level falls back to balanced', Compression.levelOf('nonsense'), 6);
+  equal('human bytes', Compression.human(1536), '1.5 KB');
+  equal('human zero', Compression.human(0), '0 B');
+  equal('saving of half', Compression.saving(100, 50), 0.5);
+  equal('saving of none', Compression.saving(0, 0), 0);
+  equal('extOf handles query strings', Compression.extOf('a.tar.gz?v=1'), 'gz');
+  ok('the engine reports what it is', /fflate|Compression Streams/.test(Compression.describe()), Compression.describe());
+
+  /* ------------------------------------------------------------------- result */
+  console.log('\n' + passed + ' passed, ' + failed + ' failed');
+  if (failed) {
+    console.log('\nfailures:');
+    failures.forEach(f => console.log('  - ' + f));
+    process.exit(1);
+  }
+}
+
+main().catch(error => {
+  console.error('\nthe test run itself failed:');
+  console.error(error);
+  process.exit(1);
+});

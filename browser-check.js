@@ -1,0 +1,245 @@
+/* browser-check.js — load the app in headless Chromium, drive it, and report.
+ *
+ *   node browser-check.js
+ *
+ * Serves the repository through request interception on http://localhost/ (a secure
+ * context, so crypto.subtle works), then checks the page for console errors and runs
+ * the three paths that matter: gzip a file, inspect a .dr, and read the project list.
+ */
+
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const puppeteer = require('/usr/lib/node_modules/puppeteer-core');
+
+const ROOT = __dirname;
+const ORIGIN = 'http://localhost/';
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
+  '.md': 'text/markdown; charset=utf-8'
+};
+
+let passed = 0;
+let failed = 0;
+function ok(name, condition, detail) {
+  if (condition) { passed++; console.log('  ok   ' + name); }
+  else { failed++; console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
+}
+
+/* A CHCE v8 stream, written the way ziptastic's block_writer.cpp writes one. */
+function varint(value) {
+  const out = [];
+  let v = value;
+  while (v >= 0x80) { out.push((v % 128) | 0x80); v = Math.floor(v / 128); }
+  out.push(v % 128);
+  return Buffer.from(out);
+}
+function sha(b) { return crypto.createHash('sha256').update(b).digest(); }
+function buildStream() {
+  const blocks = [
+    { mode: 1, data: Buffer.from('the quick brown fox '.repeat(200)) },
+    { mode: 4, data: Buffer.from('pack my box with five dozen liquor jugs '.repeat(80)) },
+    { mode: 0, data: crypto.randomBytes(300) }
+  ];
+  const transformed = blocks.reduce((s, b) => s + b.data.length, 0);
+  const head = Buffer.concat([
+    Buffer.from('CHCE'), Buffer.from([8, 0x02, 0x01, 0, 0]),
+    varint(transformed), varint(transformed), varint(blocks.length),
+    Buffer.from([0xaa, 0xbb, 0xcc, 0xdd])
+  ]);
+  const body = [];
+  const offsets = [];
+  const manifest = [];
+  let cursor = head.length;
+  for (const block of blocks) {
+    const digest = sha(block.data);
+    const header = Buffer.concat([Buffer.from([block.mode]), varint(block.data.length), varint(block.data.length), digest]);
+    offsets.push(cursor);
+    cursor += header.length + block.data.length;
+    body.push(header, block.data);
+    manifest.push(Buffer.from([block.mode]), varint(block.data.length), varint(block.data.length), digest);
+  }
+  const table = Buffer.alloc(8 * offsets.length);
+  offsets.forEach((off, i) => table.writeBigUInt64LE(BigInt(off), i * 8));
+  const trailer = Buffer.concat([
+    Buffer.from('ZTIX'), varint(offsets.length), sha(Buffer.concat(manifest)), table, Buffer.from('ZTOX')
+  ]);
+  return Buffer.concat([head, ...body, trailer]);
+}
+
+async function main() {
+  const fixtures = path.join(ROOT, '.check-fixtures');
+  fs.mkdirSync(fixtures, { recursive: true });
+  const textFile = path.join(fixtures, 'notes.txt');
+  fs.writeFileSync(textFile, 'a2z '.repeat(6000));
+  const drFile = path.join(fixtures, 'sample.dr');
+  fs.writeFileSync(drFile, buildStream());
+
+  const browser = await puppeteer.launch({
+    executablePath: '/usr/local/bin/chromium',
+    headless: 'shell',
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
+  });
+
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 1000 });
+
+  const consoleErrors = [];
+  const pageErrors = [];
+  const failedRequests = [];
+  page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin !== 'http://localhost') { failedRequests.push(request.url()); return request.abort(); }
+    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+    const file = path.join(ROOT, rel);
+    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      failedRequests.push(rel);
+      return request.respond({ status: 404, body: 'not found' });
+    }
+    request.respond({
+      status: 200,
+      contentType: TYPES[path.extname(file)] || 'application/octet-stream',
+      body: fs.readFileSync(file)
+    });
+  });
+
+  await page.goto(ORIGIN, { waitUntil: 'load' });
+  await new Promise(r => setTimeout(r, 600));
+
+  console.log('\npage');
+  ok('no uncaught page errors', pageErrors.length === 0, pageErrors.join(' | '));
+  ok('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
+  ok('every request was served locally', failedRequests.length === 0, failedRequests.join(', '));
+
+  const title = await page.title();
+  ok('title is set', /a2z/.test(title), title);
+
+  const engine = await page.$eval('#engine-line', el => el.textContent);
+  ok('the engine reports itself', /Compression Streams|fflate/.test(engine), engine);
+
+  const cssApplied = await page.evaluate(() => {
+    const header = document.querySelector('header');
+    return getComputedStyle(header).position;
+  });
+  ok('the vendored stylesheet is applied', cssApplied === 'sticky', cssApplied);
+
+  const fontLoaded = await page.evaluate(() => document.fonts.check('700 16px Manrope'));
+  ok('the vendored font loads', fontLoaded === true, String(fontLoaded));
+
+  const toolButtons = await page.$$eval('.tool-pick', els => els.length);
+  ok('tool shortcuts are wired', toolButtons >= 8, String(toolButtons));
+
+  const noCdn = await page.evaluate(() => Array.from(document.querySelectorAll('script[src], link[href]')).every(el => {
+    const value = el.getAttribute('src') || el.getAttribute('href');
+    return !/^https?:/.test(value);
+  }));
+  ok('nothing loads from a CDN', noCdn === true);
+
+  /* ---- gzip one file through the real UI ---------------------------------- */
+  console.log('\nworkspace — compress to gzip');
+  const input = await page.$('#file-input');
+  await input.uploadFile(textFile);
+  await new Promise(r => setTimeout(r, 200));
+  const queued = await page.$eval('#file-count', el => el.textContent);
+  ok('the file is queued', queued.includes('1'), queued);
+
+  await page.select('#action-select', 'gzip');
+  await new Promise(r => setTimeout(r, 100));
+  const levelVisible = await page.$eval('#level-wrap', el => !el.classList.contains('hidden'));
+  ok('the level control appears for gzip', levelVisible === true);
+
+  await page.click('[data-level="maximum"]');
+  await page.click('#process-button');
+  await page.waitForFunction(() => {
+    const rows = document.querySelectorAll('#results .save-one');
+    return rows.length > 0 || document.querySelector('#results .bg-red-50');
+  }, { timeout: 15000 });
+
+  const resultText = await page.$eval('#results', el => el.textContent);
+  ok('an output row is produced', /notes\.txt\.gz/.test(resultText), resultText.slice(0, 160));
+  ok('the saving is reported as a percentage', /%/.test(resultText), resultText.slice(0, 160));
+  ok('no error row appeared', !/could not process/.test(resultText), resultText.slice(0, 160));
+
+  const gzBytes = await page.evaluate(async () => {
+    const file = new File(['a2z '.repeat(6000)], 'notes.txt');
+    const out = await Compression.gzip(new Uint8Array(await file.arrayBuffer()), { level: 9 });
+    return [out[0], out[1], out.length];
+  });
+  ok('the gzip stream carries the gzip magic', gzBytes[0] === 0x1f && gzBytes[1] === 0x8b, JSON.stringify(gzBytes));
+
+  /* ---- ZIP a batch --------------------------------------------------------- */
+  console.log('\nworkspace — compress a batch to one ZIP');
+  await page.click('#clear-files');
+  const input2 = await page.$('#file-input');
+  await input2.uploadFile(textFile, drFile);
+  await new Promise(r => setTimeout(r, 200));
+  await page.select('#action-select', 'zip');
+  await page.click('#process-button');
+  await page.waitForFunction(() => document.querySelectorAll('#results .save-one').length > 0, { timeout: 15000 });
+  const zipText = await page.$eval('#results', el => el.textContent);
+  ok('one archive is produced for the batch', /a2z-files\.zip/.test(zipText), zipText.slice(0, 120));
+  ok('the archive reports its saving', /smaller/.test(zipText), zipText.slice(0, 120));
+
+  /* ---- the ziptastic panel ------------------------------------------------- */
+  console.log('\nziptastic — inspect a .dr');
+  const drInput = await page.$('#dr-input');
+  await drInput.uploadFile(drFile);
+  await page.waitForFunction(() => /manifest digest/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  await new Promise(r => setTimeout(r, 400));
+
+  const report = await page.$eval('#dr-report', el => el.textContent);
+  ok('the verdict is rendered', /Structurally sound/.test(report), report.slice(0, 200));
+  ok('the block count is reported', /3 blocks/.test(report), report.slice(0, 200));
+  ok('the manifest digest is verified in the browser', /manifest digest/.test(report) && !/✕/.test(report), report.slice(0, 200));
+  ok('the backends are named', /RANS_CTX/.test(report) && /BWT_BSC/.test(report) && /RAW/.test(report));
+  ok('the layer 0 transform is shown', /CSV\/TSV numeric columns/.test(report), report.slice(0, 400));
+  ok('the stream flag is shown', /max ratio/.test(report));
+  ok('the block table has a row per block', (await page.$$eval('#dr-report .dr-table tbody tr', rows => rows.length)) === 3);
+  ok('every integrity check passes', (await page.$$eval('#dr-report .dr-check', els => els.filter(e => /✕/.test(e.textContent)).length)) === 0);
+
+  /* ---- a file that is not a .dr ------------------------------------------- */
+  const notDr = path.join(fixtures, 'not-a-dr.bin');
+  fs.writeFileSync(notDr, crypto.randomBytes(2048));
+  await page.evaluate(() => { document.querySelector('#dr-report').innerHTML = ''; });
+  await (await page.$('#dr-input')).uploadFile(notDr);
+  await page.waitForFunction(() => /Not readable as CHCE/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  ok('a non-CHCE file is refused with a reason', true);
+
+  /* ---- the download path does not throw ----------------------------------- */
+  console.log('\ndownloads');
+  const before = pageErrors.length;
+  await page.evaluate(() => {
+    const button = document.querySelector('#results .save-one');
+    if (button) button.click();
+  });
+  await new Promise(r => setTimeout(r, 300));
+  ok('clicking Download raises no page error', pageErrors.length === before, pageErrors.slice(before).join(' | '));
+
+  /* ---- screenshot, for a human to look at --------------------------------- */
+  await page.evaluate(() => { document.querySelector('#dr-report').scrollIntoView(); });
+  await page.screenshot({ path: '/scratch/work/page.png', fullPage: true });
+
+  await browser.close();
+  fs.rmSync(fixtures, { recursive: true, force: true });
+
+  console.log('\n' + passed + ' passed, ' + failed + ' failed');
+  if (failed) process.exit(1);
+}
+
+main().catch(error => {
+  console.error('\nthe browser check itself failed:');
+  console.error(error);
+  process.exit(1);
+});

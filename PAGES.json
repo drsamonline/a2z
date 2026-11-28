@@ -1,0 +1,8 @@
+{
+  "_note": "GitHub Pages serves this repository from the root of `main`. The app is index.html; there is no separate landing page. A sweep must not add one, and must not move the app off the root.",
+  "manual": true,
+  "landing": null,
+  "app": "index.html",
+  "deleted": [],
+  "updated": "2026-11-29"
+}

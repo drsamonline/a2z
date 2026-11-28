@@ -1,4 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+/* theme.css — a2z design tokens.
+ *
+ * The fonts are vendored in assets/fonts/ as two variable woff2 files. Nothing in this
+ * stylesheet reaches the network: no @import, no Google Fonts, no CDN.
+ */
+
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url('assets/fonts/dm-sans-var.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('assets/fonts/manrope-var.woff2') format('woff2');
+}
 
 :root {
   --color-primary: #0078d4;
@@ -11,7 +31,148 @@
   --color-soft: #e5f1fb;
   --color-green: #107c10;
   --color-heading-accent: #0078d4;
-  --font-heading: 'Manrope', sans-serif;
-  --font-body: 'DM Sans', sans-serif;
+  --font-heading: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
   --radius: 4px;
+}
+
+/* Shared page chrome that Tailwind's reset does not cover. */
+body {
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-heading);
+}
+
+* {
+  border-radius: 0;
+}
+
+.drop-active {
+  border-color: var(--color-primary) !important;
+  background: #e5f1fb !important;
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.tile-action {
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.tile-action:hover {
+  transform: none;
+  filter: brightness(.97);
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #d9dbe6;
+  border-radius: 9px;
+}
+
+.file-row {
+  animation: rise .22s ease both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid #a9a0ff;
+  outline-offset: 3px;
+}
+
+.hero-glow {
+  background: radial-gradient(ellipse at 78% 20%, rgba(20, 180, 151, .16), transparent 36%), radial-gradient(ellipse at 12% 0%, rgba(104, 87, 232, .13), transparent 42%);
+}
+
+/* The chosen compression level. */
+.level-pick[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-soft);
+  color: #004e8c;
+}
+
+/* The ziptastic report. */
+.dr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-table th {
+  text-align: left;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: 10px;
+  color: #616161;
+  border-bottom: 1px solid #e3e3e3;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.dr-table td {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.dr-table td.mono,
+.dr-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.dr-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 0;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dr-check:last-child {
+  border-bottom: 0;
+}
+
+.dr-pass {
+  color: #107c10;
+}
+
+.dr-fail {
+  color: #b3261e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-row {
+    animation: none;
+  }
+
+  * {
+    transition-duration: .01ms !important;
+  }
 }
