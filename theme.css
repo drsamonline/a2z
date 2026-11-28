@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --color-primary: #0078d4;
+  --color-primary-contrast: #ffffff;
+  --color-bg: #f3f3f3;
+  --color-surface: #ffffff;
+  --color-text: #1f1f1f;
+  --color-muted: #616161;
+  --color-border: #d6d6d6;
+  --color-soft: #e5f1fb;
+  --color-green: #107c10;
+  --color-heading-accent: #0078d4;
+  --font-heading: 'Manrope', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --radius: 4px;
+}

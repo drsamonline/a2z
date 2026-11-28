@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f6fa">
+  <meta name="description" content="Convert, compress and organize a wide range of files in a private, browser-based workspace.">
+  <title>a2z — File tools, made simple</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    body {
+      font-family: var(--font-body);
+      background: var(--color-bg);
+      color: var(--color-text)
+    }
+
+    h1,
+    h2,
+    h3,
+    .display {
+      font-family: var(--font-heading)
+    }
+
+    * {
+      border-radius: 0 !important;
+    }
+
+    .drop-active {
+      border-color: var(--color-primary) !important;
+      background: #e5f1fb !important;
+      box-shadow: inset 0 0 0 1px var(--color-primary)
+    }
+
+    .tile-action {
+      border-radius: 3px !important;
+      box-shadow: none !important;
+    }
+
+    .tile-action:hover {
+      transform: none !important;
+      filter: brightness(.97);
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px
+    }
+
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #d9dbe6;
+      border-radius: 9px
+    }
+
+    .file-row {
+      animation: rise .22s ease both
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(5px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #a9a0ff;
+      outline-offset: 3px
+    }
+
+    .hero-glow {
+      background: radial-gradient(ellipse at 78% 20%, rgba(20, 180, 151, .16), transparent 36%), radial-gradient(ellipse at 12% 0%, rgba(104, 87, 232, .13), transparent 42%)
+    }
+
+  </style>
+</head>
+
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-20 border-b-2 border-[var(--color-primary)] bg-white">
+    <div class="mx-auto flex h-[64px] max-w-[1320px] items-center justify-between px-5 lg:px-8">
+      <a href="/" class="flex items-center gap-3" aria-label="a2z home">
+        <span class="grid h-10 w-10 place-items-center rounded-sm bg-[var(--color-primary)] text-lg font-extrabold tracking-tight text-white">a2z</span>
+        <span><span class="block text-sm font-extrabold tracking-tight">a2z</span><span class="hidden text-[11px] text-slate-500 sm:block">Your files, in good hands.</span></span>
+      </a>
+      <nav class="flex items-center gap-2 sm:gap-6" aria-label="Main navigation">
+        <a href="#tools" class="hidden text-sm font-semibold text-slate-600 transition hover:text-[var(--color-primary)] sm:block">Workspace</a>
+        <a href="#formats" class="hidden text-sm font-semibold text-slate-600 transition hover:text-[var(--color-primary)] sm:block">Formats</a>
+        <a id="project-download" href="#" class="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] sm:px-4">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Download project ZIP</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-[1320px] px-5 pb-4 pt-2 lg:px-8">
+    <section class="hero-glow relative overflow-hidden rounded-sm border border-[var(--color-border)] border-t-4 border-t-[var(--color-primary)] bg-white px-5 py-5 shadow-sm sm:px-7 sm:py-6 lg:px-9">
+      <div class="relative z-10 grid items-center gap-3 lg:grid-cols-[1fr_270px]">
+        <div class="max-w-3xl">
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Private processing · no account required</div>
+          <h1 class="display max-w-3xl text-[40px] font-extrabold leading-[1.08] tracking-[-2.2px] sm:text-[56px] lg:text-[64px]">File busywork,<br><span class="text-[var(--color-primary)]">beautifully handled.</span></h1>
+          <p class="mt-2 max-w-[620px] text-sm leading-6 text-[var(--color-muted)] sm:text-base">Convert, compress, and tidy up your files in one calm, capable workspace. Your files stay on your device while you work.</p>
+          <div class="mt-3 flex flex-wrap gap-1.5 text-xs font-bold text-slate-600 sm:text-sm">
+            <span class="rounded-full border border-slate-200 bg-white/80 px-3 py-2">Images & graphics</span><span class="rounded-full border border-slate-200 bg-white/80 px-3 py-2">Audio & documents</span><span class="rounded-full border border-slate-200 bg-white/80 px-3 py-2">Code & archives</span>
+          </div>
+        </div>
+        <div class="hidden justify-center lg:flex" aria-hidden="true">
+          <div class="relative grid h-[190px] w-[250px] place-items-center rounded-[30px] border border-white/80 bg-gradient-to-br from-[#eeecff] via-[#f5f4ff] to-[#e2f8f1] shadow-[0_24px_70px_-32px_rgba(74,66,180,.38)]">
+            <div class="absolute left-8 top-8 grid h-14 w-14 -rotate-12 place-items-center rounded-2xl bg-white text-[var(--color-primary)] shadow-lg shadow-violet-200/60"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6" />
+              </svg></div>
+            <div class="absolute right-8 top-9 grid h-14 w-14 rotate-12 place-items-center rounded-2xl bg-white text-emerald-600 shadow-lg shadow-emerald-200/60"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
+              </svg></div>
+            <div class="absolute bottom-8 left-12 grid h-12 w-12 rotate-6 place-items-center rounded-2xl bg-white text-amber-500 shadow-lg shadow-orange-100"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 3v18m-6-4 12-10M6 7l12 10" stroke-linecap="round" />
+              </svg></div>
+            <div class="absolute bottom-8 right-11 grid h-12 w-12 -rotate-6 place-items-center rounded-2xl bg-white text-rose-500 shadow-lg shadow-rose-100"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg></div>
+            <div class="z-10 grid h-[76px] w-[76px] place-items-center rounded-[24px] bg-[var(--color-primary)] text-white shadow-xl shadow-violet-300/60"><svg class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M12 3v18m-6-4 12-10M6 7l12 10" stroke-linecap="round" />
+                <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+              </svg></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools" class="mt-2 grid items-start gap-2 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div class="overflow-hidden rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] px-3 py-2 sm:px-4">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-[.14em] text-[var(--color-primary)]">Workspace</p>
+            <h2 class="display mt-1 text-xl font-extrabold">Bring your files</h2>
+            <p class="mt-1 text-sm text-[var(--color-muted)]">Add one or more files, then choose an action.</p>
+          </div>
+          <button id="clear-files" class="hidden rounded-lg px-3 py-2 text-sm font-bold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800">Clear all</button>
+        </div>
+        <div class="p-2.5 sm:p-3">
+          <div class="mb-1.5 grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="File tool shortcuts">
+            <button data-tool="image" class="tool-pick tile-action flex min-h-[58px] items-center gap-2 border border-[#c9e3f6] bg-[#eaf5fc] px-2.5 py-2 text-left transition hover:bg-[#d9effb]"><span class="grid h-10 w-10 shrink-0 place-items-center bg-[#cce8f8] text-[#0067b8]"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><span class="text-sm font-bold">Images</span></button>
+            <button data-tool="audio" class="tool-pick tile-action flex min-h-[58px] items-center gap-2 border border-[#d7e8d3] bg-[#eff7ed] px-2.5 py-2 text-left transition hover:bg-[#e5f2e1]"><span class="grid h-10 w-10 shrink-0 place-items-center bg-[#dcefd7] text-[#107c10]"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="text-sm font-bold">Audio</span></button>
+            <button data-tool="minify" class="tool-pick tile-action flex min-h-[58px] items-center gap-2 border border-[#e5dcf2] bg-[#f5f0fa] px-2.5 py-2 text-left transition hover:bg-[#eee5f7]"><span class="grid h-10 w-10 shrink-0 place-items-center bg-[#e7daf4] text-[#744da9]"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="text-sm font-bold">Code & text</span></button>
+            <button data-tool="zip" class="tool-pick tile-action flex min-h-[58px] items-center gap-2 border border-[#f2dfbf] bg-[#fff6e8] px-2.5 py-2 text-left transition hover:bg-[#fff0d6]"><span class="grid h-10 w-10 shrink-0 place-items-center bg-[#ffebc7] text-[#9a6500]"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16v13H4zM8 7V4h8v3m-4 0v3m0 2v1m0 2v1" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="text-sm font-bold">ZIP files</span></button>
+          </div>
+          <div id="drop-zone" class="group cursor-pointer rounded-sm border-2 border-dashed border-[#bdbdbd] bg-[#fafafa] px-3 py-2 text-center transition hover:border-[var(--color-primary)] hover:bg-[#f3f9fd]">
+            <input id="file-input" type="file" multiple class="hidden" aria-label="Choose files">
+            <div class="mx-auto grid h-8 w-8 place-items-center rounded-xl bg-[var(--color-soft)] text-[var(--color-primary)] transition group-hover:scale-105"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg></div>
+            <p class="mt-1 text-sm font-bold text-slate-800">Drop files here, or <span class="text-[var(--color-primary)]">browse</span></p>
+            <p class="mt-0.5 text-xs text-[var(--color-muted)]">Images, audio, documents, code, archives and more</p>
+          </div>
+          <div id="queue-wrap" class="mt-3 hidden">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-sm font-extrabold">Files <span id="file-count" class="font-medium text-slate-400"></span></h3><span id="total-size" class="text-xs text-slate-500"></span>
+            </div>
+            <div id="file-list" class="thin-scroll max-h-[270px] space-y-2 overflow-auto pr-1"></div>
+          </div>
+          <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
+            <label class="block"><span class="mb-2 block text-[11px] font-extrabold uppercase tracking-[.1em] text-slate-500">Choose an action</span><select id="action-select" class="h-12 w-full rounded-xl border border-[var(--color-border)] bg-white px-3.5 text-sm font-semibold text-slate-700">
+                <option value="" selected disabled>Choose an action…</option>
+                <option value="auto">Smart optimize</option>
+                <option value="image">Convert / compress image</option>
+                <option value="audio">Convert audio to Opus</option>
+                <option value="minify">Minify code or text</option>
+                <option value="pdf">Optimize PDF</option>
+                <option value="office">Repack Office / OpenDocument</option>
+                <option value="zip">Compress to ZIP</option>
+              </select></label>
+            <label id="quality-wrap" class="hidden"><span class="mb-2 block text-[11px] font-extrabold uppercase tracking-[.1em] text-slate-500">Image quality</span><select id="quality-select" class="h-12 w-full rounded-xl border border-[var(--color-border)] bg-white px-3.5 text-sm font-semibold text-slate-700">
+                <option value="" selected disabled>Choose image quality…</option>
+                <option value="0.82">Balanced · recommended</option>
+                <option value="0.65">Smaller file</option>
+                <option value="0.95">Higher quality</option>
+              </select></label>
+          </div>
+          <label id="format-wrap" class="mt-3 hidden"><span class="mb-2 block text-[11px] font-extrabold uppercase tracking-[.1em] text-slate-500">Image output format</span><select id="format-select" class="h-12 w-full rounded-xl border border-[var(--color-border)] bg-white px-3.5 text-sm font-semibold text-slate-700">
+              <option value="" selected disabled>Choose output format…</option>
+              <option value="webp">WebP · compact images</option>
+              <option value="jpeg">JPEG</option>
+              <option value="png">PNG · lossless</option>
+            </select></label>
+          <div id="notice" class="mt-3 hidden rounded-sm border border-[#e5e3f7] bg-[#f8f7ff] px-3.5 py-2.5 text-xs leading-5 text-slate-600"></div>
+          <div class="mt-3 flex flex-col gap-1.5 sm:flex-row"><button id="process-button" class="tile-action inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-sm bg-[var(--color-primary)] px-5 text-sm font-extrabold text-white transition hover:bg-[#006cbe] disabled:cursor-not-allowed disabled:opacity-45" disabled><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg><span>Optimize files</span></button><button id="download-all" class="tile-action hidden h-12 rounded-sm border border-[var(--color-border)] px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50">Download all as ZIP</button></div>
+          <div id="status" class="mt-3 hidden rounded-sm px-3 py-2.5 text-sm" role="status" aria-live="polite"></div>
+          <div id="results" class="mt-3 hidden space-y-1.5"></div>
+        </div>
+      </div>
+      <aside class="space-y-2">
+        <div class="rounded-sm border border-[var(--color-border)] border-t-2 border-t-[var(--color-primary)] bg-white p-3 sm:p-4">
+          <div class="mb-3 flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg></span>
+            <h2 class="display text-base font-extrabold">Private by design</h2>
+          </div>
+          <p class="text-sm leading-6 text-[var(--color-muted)]">Files are processed locally in your browser; they are not uploaded to our server. Browser memory and format support may limit very large files or specialist conversions.</p>
+        </div>
+        <div class="rounded-sm border border-[var(--color-border)] border-t-2 border-t-[var(--color-primary)] bg-white p-3 sm:p-4">
+          <h2 class="display text-base font-extrabold">Quick tools</h2>
+          <div class="mt-3 space-y-1">
+            <button data-tool="image" class="tool-pick flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-50"><span class="grid h-9 w-9 place-items-center rounded-lg bg-amber-50 text-amber-600"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg></span><span><b class="block text-sm">Image converter</b><small class="text-xs text-slate-500">JPG, PNG, WebP, BMP, GIF*</small></span><span class="ml-auto text-slate-400">›</span></button>
+            <button data-tool="audio" class="tool-pick flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-50"><span class="grid h-9 w-9 place-items-center rounded-lg bg-rose-50 text-rose-600"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg></span><span><b class="block text-sm">Audio to Opus</b><small class="text-xs text-slate-500">Browser-supported audio</small></span><span class="ml-auto text-slate-400">›</span></button>
+            <button data-tool="minify" class="tool-pick flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-50"><span class="grid h-9 w-9 place-items-center rounded-lg bg-indigo-50 text-indigo-600"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14" stroke-linecap="round" stroke-linejoin="round" />
+                </svg></span><span><b class="block text-sm">Code & text minifier</b><small class="text-xs text-slate-500">HTML, CSS, JS, JSON, XML…</small></span><span class="ml-auto text-slate-400">›</span></button>
+            <button data-tool="zip" class="tool-pick flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-50"><span class="grid h-9 w-9 place-items-center rounded-lg bg-teal-50 text-teal-700"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M4 7h16v13H4zM8 7V4h8v3m-4 0v3m0 2v1m0 2v1" stroke-linecap="round" stroke-linejoin="round" />
+                </svg></span><span><b class="block text-sm">ZIP compressor</b><small class="text-xs text-slate-500">Bundle files into one archive</small></span><span class="ml-auto text-slate-400">›</span></button>
+          </div>
+        </div>
+        <div class="rounded-sm bg-[#1b1b1b] p-4 text-white sm:p-5">
+          <p class="text-xs font-extrabold uppercase tracking-[.12em] text-[#bdb6ff]">A note on conversions</p>
+          <p class="mt-2 text-sm leading-6 text-white/80">There is no safe universal converter for every file. Scripts, executables, PDFs, and Office documents are not converted into unrelated formats; unsupported files can be packaged without changing their contents.</p>
+        </div>
+      </aside>
+    </section>
+    <section id="formats" class="mt-2 rounded-sm border border-[var(--color-border)] bg-white px-3 py-3 sm:px-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-[.14em] text-[var(--color-primary)]">Know what works</p>
+          <h2 class="display mt-1 text-2xl font-extrabold tracking-tight">Support, without the guesswork.</h2>
+        </div>
+        <p class="max-w-lg text-sm leading-6 text-[var(--color-muted)]">Available actions depend on file contents and browser capabilities. Unsupported types are kept intact when zipped.</p>
+      </div>
+      <div class="mt-3 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div class="rounded-2xl bg-[#f5f3ff] p-4"><span class="text-[11px] font-extrabold uppercase tracking-wider text-violet-700">Images</span>
+          <p class="mt-2 text-sm font-bold">JPG · PNG · WebP · AVIF · TIFF · HEIC · JXL · RAW · SVG</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">Formats are recognized and conversion is attempted where browser decoding is available. Animated images may become a still frame.</p>
+        </div>
+        <div class="rounded-2xl bg-[#effaf6] p-4"><span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Audio</span>
+          <p class="mt-2 text-sm font-bold">WAV · MP2/3 · M4A · AAC · OGG · FLAC · APE · WMA</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">Additional audio extensions are recognized. Decode and Opus encoding support depends on your browser.</p>
+        </div>
+        <div class="rounded-2xl bg-[#fff7ed] p-4"><span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Documents & packages</span>
+          <p class="mt-2 text-sm font-bold">PDF · DOC/X · XLS/X · PPT/X · ODF · EPUB · APK · JAR</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">ZIP-based document and app packages can be recompressed. PDF re-save may not shrink files; legacy formats are preserved in ZIP.</p>
+        </div>
+        <div class="rounded-2xl bg-[#eff6ff] p-4"><span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">Text & code</span>
+          <p class="mt-2 text-sm font-bold">HTML · XML · CSS · JS · JSON · JSONL · Markdown · Python · Rust · Swift</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">Support includes common markup, data, notebook, config and programming-language extensions. Review output before production use.</p>
+        </div>
+        <div class="rounded-2xl bg-[#f0fdfa] p-4"><span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700">Archives & bundles</span>
+          <p class="mt-2 text-sm font-bold">ZIP · EPUB · CBZ · JAR · WAR · APK · KMZ · VSIX</p>
+          <p class="mt-1 text-xs leading-5 text-slate-600">ZIP-based packages can be recompressed. Other archive types are safely kept intact inside a ZIP.</p>
+        </div>
+      </div>
+    </section>
+    <section class="mt-2 rounded-sm border border-[var(--color-border)] bg-white px-3 py-3 sm:px-4">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-[.13em] text-[var(--color-primary)]">A little less hassle</p>
+          <h2 class="display mt-2 text-2xl font-extrabold tracking-tight">Three steps. That's it.</h2>
+        </div>
+        <p class="max-w-md text-sm leading-6 text-[var(--color-muted)]">Browser-based tools for common file jobs. Keep your original files untouched and download results when they're ready.</p>
+      </div>
+      <div class="mt-3 grid gap-3 sm:grid-cols-3">
+        <div class="flex gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--color-soft)] text-sm font-extrabold text-[var(--color-primary)]">01</span>
+          <div>
+            <h3 class="text-sm font-extrabold">Choose your files</h3>
+            <p class="mt-1 text-sm leading-5 text-[var(--color-muted)]">Drop one or several files into your workspace.</p>
+          </div>
+        </div>
+        <div class="flex gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--color-soft)] text-sm font-extrabold text-[var(--color-primary)]">02</span>
+          <div>
+            <h3 class="text-sm font-extrabold">Pick an action</h3>
+            <p class="mt-1 text-sm leading-5 text-[var(--color-muted)]">Choose a supported conversion or smart optimize.</p>
+          </div>
+        </div>
+        <div class="flex gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--color-soft)] text-sm font-extrabold text-[var(--color-primary)]">03</span>
+          <div>
+            <h3 class="text-sm font-extrabold">Save your result</h3>
+            <p class="mt-1 text-sm leading-5 text-[var(--color-muted)]">Download a single output or bundle the results.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="border-t border-[var(--color-border)] bg-white">
+    <div class="mx-auto flex max-w-[1320px] flex-col gap-2 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+      <div class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-primary)] text-[11px] font-extrabold text-white">a2z</span><span>Useful file tools, right where you need them.</span></div>
+      <p>Made by <a id="author-name" class="font-bold text-slate-700" href="#">Your Name</a><span class="mx-1.5">·</span><a id="author-site" class="font-bold text-[var(--color-primary)] hover:underline" href="https://yourwebsite.com" target="_blank" rel="noopener">yourwebsite.com</a><span class="ml-2 text-xs text-slate-400">(edit details in app.js)</span></p>
+    </div>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+
+</html>
