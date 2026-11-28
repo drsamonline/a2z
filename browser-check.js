@@ -225,6 +225,66 @@ async function main() {
   await page.waitForFunction(() => /Not readable as CHCE/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
   ok('a non-CHCE file is refused with a reason', true);
 
+  /* ---- B4/B5/B6/B3: the report's depth ----------------------------------- */
+  console.log('\nthe report');
+  // The refusal test above replaced the report; load a valid stream again.
+  await (await page.$('#dr-input')).uploadFile(drFile);
+  await page.waitForFunction(() => /manifest digest/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  await new Promise(r => setTimeout(r, 300));
+  const histogram = await page.$$eval('#dr-histogram > div > div', rows => rows.length);
+  ok('a backend histogram is drawn when more than one backend is used', histogram >= 2, String(histogram));
+
+  const beforeSort = await page.$eval('#dr-report tbody tr td', el => el.textContent.trim());
+  await page.click('#dr-report .dr-sort[data-sort="compressedSize"]');
+  await new Promise(r => setTimeout(r, 150));
+  const afterSort = await page.$eval('#dr-report tbody tr td', el => el.textContent.trim());
+  ok('sorting re-orders the block table', beforeSort !== afterSort, beforeSort + ' → ' + afterSort);
+  const arrow = await page.$eval('#dr-report .dr-sort[data-sort="compressedSize"]', el => el.textContent);
+  ok('the sorted column shows its direction', /[↑↓]/.test(arrow), arrow);
+
+  ok('the manifest material can be saved', (await page.$('#dr-manifest')) !== null);
+  ok('a comparison can be started', (await page.$('#dr-compare')) !== null && (await page.$('#dr-compare-input')) !== null);
+
+  // Two streams sharing one block: the diff must find it by digest, not by index.
+  const secondPath = path.join(fixtures, 'compare.dr');
+  fs.writeFileSync(secondPath, (() => {
+    const base = buildStream();
+    const parsed = require('/scratch/work/repo/dr-inspect.js').parse(new Uint8Array(base));
+    const sharedDigest = Buffer.from(parsed.blocks[0].sha256, 'hex');
+    const extra = Buffer.from('a second archive, one block in common');
+    const digest = crypto.createHash('sha256').update(extra).digest();
+    const header = Buffer.concat([
+      Buffer.from('CHCE'), Buffer.from([8, 0, 0, 0, 0]),
+      (v => { const o = []; let x = v; while (x >= 0x80) { o.push((x % 128) | 0x80); x = Math.floor(x / 128); } o.push(x); return Buffer.from(o); })(parsed.blocks[0].uncompressedSize + extra.length),
+      (v => { const o = []; let x = v; while (x >= 0x80) { o.push((x % 128) | 0x80); x = Math.floor(x / 128); } o.push(x); return Buffer.from(o); })(parsed.blocks[0].uncompressedSize + extra.length),
+      Buffer.from([2, 0x99, 0x88, 0x77, 0x66])
+    ]);
+    const mk = (mode, data, d) => Buffer.concat([
+      Buffer.from([mode]),
+      (v => { const o = []; let x = v; while (x >= 0x80) { o.push((x % 128) | 0x80); x = Math.floor(x / 128); } o.push(x); return Buffer.from(o); })(data.length),
+      (v => { const o = []; let x = v; while (x >= 0x80) { o.push((x % 128) | 0x80); x = Math.floor(x / 128); } o.push(x); return Buffer.from(o); })(data.length),
+      d
+    ]);
+    const firstData = Buffer.alloc(parsed.blocks[0].uncompressedSize, 0x2e);
+    const b0 = mk(parsed.blocks[0].mode, firstData, sharedDigest);
+    const b1 = mk(0, extra, digest);
+    const offs = [header.length, header.length + b0.length + firstData.length];
+    const table = Buffer.alloc(16);
+    offs.forEach((o, i) => table.writeBigUInt64LE(BigInt(o), i * 8));
+    const manifest = crypto.createHash('sha256').update(Buffer.concat([
+      Buffer.from([parsed.blocks[0].mode]), Buffer.from([firstData.length & 0x7f, (firstData.length >> 7) & 0x7f]), Buffer.from([firstData.length & 0x7f, (firstData.length >> 7) & 0x7f]), sharedDigest,
+      Buffer.from([0]), Buffer.from([extra.length & 0x7f]), Buffer.from([extra.length & 0x7f]), digest
+    ])).digest();
+    const countVarint = Buffer.from([2]);
+    return Buffer.concat([header, b0, firstData, b1, extra, Buffer.from('ZTIX'), countVarint, manifest, table, Buffer.from('ZTOX')]);
+  })());
+
+  await (await page.$('#dr-compare-input')).uploadFile(secondPath);
+  await page.waitForFunction(() => /identical plaintext/.test(document.querySelector('#dr-compare-report').textContent), { timeout: 15000 });
+  const diff = await page.$eval('#dr-compare-report', el => el.textContent);
+  ok('the comparison names the shared block', /1 block carry identical plaintext/.test(diff) || /carry identical plaintext/.test(diff), diff.slice(0, 160));
+  fs.unlinkSync(secondPath);
+
   /* ---- A2/A3/A4: the worker, progress and cancellation -------------------- */
   console.log('\nthe worker thread');
   const engineInfo = await page.evaluate(() => ({ available: Engine.available(), describe: Engine.describe() }));

@@ -107,6 +107,46 @@ select:focus-visible,
   background: radial-gradient(ellipse at 78% 20%, rgba(20, 180, 151, .16), transparent 36%), radial-gradient(ellipse at 12% 0%, rgba(104, 87, 232, .13), transparent 42%);
 }
 
+/* D5 — under 640 px the seven-column block table becomes stacked cards. A scrollbar on a
+   phone is a table nobody reads; the same data as cards is a list. */
+@media (max-width: 640px) {
+  .dr-table thead {
+    display: none;
+  }
+
+  .dr-table,
+  .dr-table tbody,
+  .dr-table tr,
+  .dr-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .dr-table tr {
+    border: 1px solid #ececec;
+    margin-bottom: 6px;
+    padding: 4px 6px;
+    background: #fcfcfc;
+  }
+
+  .dr-table td {
+    border: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 0;
+    white-space: normal;
+  }
+
+  .dr-table td::before {
+    content: attr(data-label);
+    color: #8a8a8a;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+}
+
 /* The chosen compression level. */
 .level-pick[aria-pressed="true"] {
   border-color: var(--color-primary);

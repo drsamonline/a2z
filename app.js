@@ -12,6 +12,8 @@ const formatWrap = document.getElementById('format-wrap');
 const qualityWrap = document.getElementById('quality-wrap');
 const qualitySelect = document.getElementById('quality-select');
 const levelWrap = document.getElementById('level-wrap');
+const audioWrap = document.getElementById('audio-wrap');
+const audioSelect = document.getElementById('audio-select');
 const processButton = document.getElementById('process-button');
 const statusBox = document.getElementById('status');
 const results = document.getElementById('results');
@@ -239,6 +241,7 @@ function updateOptions() {
   qualityWrap.classList.toggle('hidden', !needsImageOptions);
   formatWrap.classList.toggle('hidden', !needsImageOptions || !qualitySelect.value);
   levelWrap.classList.toggle('hidden', !LEVEL_ACTIONS.has(action));
+  if (audioWrap) audioWrap.classList.toggle('hidden', action !== 'audio');
   notice.classList.toggle('hidden', !hasAction);
   notice.textContent = NOTICES[action] || NOTICES.auto;
   document.querySelectorAll('.level-pick').forEach(button => {
@@ -385,9 +388,11 @@ async function transcodeAudio(file) {
     const source = context.createBufferSource();
     source.buffer = decoded;
     source.connect(destination);
+    // C4 — the bitrate is the user's call, not a constant. 96 kbps was hard-coded.
+    const bitsPerSecond = Number(audioSelect && audioSelect.value ? audioSelect.value : 96000);
     const recorder = new MediaRecorder(destination.stream, {
       mimeType: mime,
-      audioBitsPerSecond: 96000
+      audioBitsPerSecond: bitsPerSecond
     });
     const chunks = [];
     const finished = new Promise((resolve, reject) => {
@@ -411,7 +416,8 @@ async function transcodeAudio(file) {
     const blob = await finished;
     return {
       blob,
-      name: outputName(file.name, mime.startsWith('audio/ogg') ? 'opus' : 'webm')
+      name: outputName(file.name, (mime.startsWith('audio/ogg') ? 'opus' : 'webm')),
+      note: `${Math.round(bitsPerSecond / 1000)} kbps Opus`
     };
   } finally {
     await context.close();
@@ -724,6 +730,59 @@ const drDrop = document.getElementById('dr-drop');
 const drInput = document.getElementById('dr-input');
 const drReport = document.getElementById('dr-report');
 let drLastReport = null;
+let drLastReportName = '';
+let drCompareReport = null;
+let drSort = { key: 'index', dir: 1 };
+
+const DR_SORTABLE = ['index', 'offset', 'modeName', 'uncompressedSize', 'compressedSize', 'ratio', 'sha256'];
+
+function drSortRows(blocks) {
+  const key = drSort.key;
+  const dir = drSort.dir;
+  return blocks.slice().sort((a, b) => {
+    const x = a[key];
+    const y = b[key];
+    if (typeof x === 'number' && typeof y === 'number') return (x - y) * dir;
+    return String(x).localeCompare(String(y)) * dir;
+  });
+}
+
+/* B4 — the distribution is the story a 225-row table hides. */
+function drHistogram(report) {
+  const counts = new Map();
+  report.blocks.forEach(block => {
+    const entry = counts.get(block.modeName) || { blocks: 0, payload: 0, plain: 0 };
+    entry.blocks++;
+    entry.payload += block.compressedSize;
+    entry.plain += block.uncompressedSize;
+    counts.set(block.modeName, entry);
+  });
+  const totalBlocks = report.blocks.length || 1;
+  const totalPayload = report.summary.payloadBytes || 1;
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1].payload - a[1].payload)
+    .map(([mode, entry]) => ({
+      mode: mode,
+      blocks: entry.blocks,
+      payload: entry.payload,
+      blockPct: (entry.blocks / totalBlocks) * 100,
+      payloadPct: (entry.payload / totalPayload) * 100
+    }));
+}
+
+function drHistogramHtml(report) {
+  const rows = drHistogram(report);
+  if (rows.length < 2) return '';
+  return `<div class="mt-3" id="dr-histogram">
+    <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Backends — share of blocks and of payload bytes</p>
+    <div class="mt-1 space-y-1">${rows.map(row => `
+      <div class="flex items-center gap-2 text-[11px]">
+        <span class="w-28 shrink-0 font-bold text-slate-700">${escapeHtml(row.mode)}</span>
+        <span class="relative h-3 flex-1 bg-[#f2f2f2]"><span class="absolute inset-y-0 left-0 bg-[var(--color-primary)]" style="width:${row.payloadPct.toFixed(1)}%"></span></span>
+        <span class="w-36 shrink-0 text-right text-slate-500">${row.blocks} blk · ${row.payloadPct.toFixed(1)}% of bytes</span>
+      </div>`).join('')}</div>
+  </div>`;
+}
 
 const DR_HEX = bytes => Array.prototype.map.call(bytes, b => ('0' + b.toString(16)).slice(-2)).join('');
 
@@ -768,14 +827,14 @@ function renderDrReport(report, filename) {
     h.flagList.map(f => `<span class="inline-block border border-[#dcdcdc] bg-[#fafafa] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600" title="${escapeHtml(f.detail)}">${escapeHtml(f.name)}</span>`).join(' ') :
     '<span class="text-xs text-slate-500">none set</span>';
 
-  const rows = report.blocks.map(b => `<tr>
-      <td class="mono">${b.index}</td>
-      <td class="mono">${b.offset}</td>
-      <td><b>${escapeHtml(b.modeName)}</b></td>
-      <td class="mono">${b.uncompressedSize}</td>
-      <td class="mono">${b.compressedSize}</td>
-      <td class="mono">${(b.ratio * 100).toFixed(1)}%</td>
-      <td class="mono" title="${escapeHtml(b.sha256)}">${escapeHtml(b.sha256.slice(0, 12))}…</td>
+  const rows = drSortRows(report.blocks).map(b => `<tr>
+      <td class="mono" data-label="#">${b.index}</td>
+      <td class="mono" data-label="offset">${b.offset}</td>
+      <td data-label="backend"><b>${escapeHtml(b.modeName)}</b></td>
+      <td class="mono" data-label="plain">${b.uncompressedSize}</td>
+      <td class="mono" data-label="payload">${b.compressedSize}</td>
+      <td class="mono" data-label="ratio">${(b.ratio * 100).toFixed(1)}%</td>
+      <td class="mono" data-label="sha-256" title="${escapeHtml(b.sha256)}">${escapeHtml(b.sha256.slice(0, 12))}…</td>
     </tr>`).join('');
 
   const checks = report.checks.map(c => `<div class="dr-check"><span class="${c.ok ? 'dr-pass' : 'dr-fail'} font-bold">${c.ok ? '✓' : '✕'}</span><span><b class="text-slate-700">${escapeHtml(c.name)}</b><br><span class="text-slate-500">${escapeHtml(c.detail)}</span></span></div>`).join('');
@@ -789,6 +848,8 @@ function renderDrReport(report, filename) {
       <div class="flex gap-1.5">
         <button id="dr-copy" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Copy report</button>
         <button id="dr-markdown" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Copy as Markdown</button>
+        <button id="dr-manifest" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Save manifest material</button>
+        <button id="dr-compare" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Compare…</button>
         <button id="dr-save" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Save as JSON</button>
       </div>
     </div>
@@ -818,13 +879,45 @@ function renderDrReport(report, filename) {
     <div class="mt-1 overflow-x-auto border border-[#ececec]">
       <table class="dr-table">
         <caption class="sr-only">Block table: ${report.blocks.length} blocks, with the offset, backend, plaintext size, payload size, ratio and per-block SHA-256 of each</caption>
-        <thead><tr><th scope="col">#</th><th scope="col">offset</th><th scope="col">backend</th><th scope="col">plain</th><th scope="col">payload</th><th scope="col">ratio</th><th scope="col">sha-256</th></tr></thead>
+        <thead><tr>${[
+          ['index', '#'], ['offset', 'offset'], ['modeName', 'backend'],
+          ['uncompressedSize', 'plain'], ['compressedSize', 'payload'],
+          ['ratio', 'ratio'], ['sha256', 'sha-256']
+        ].map(([key, label]) => `<th scope="col"><button type="button" class="dr-sort font-bold uppercase tracking-[.06em] hover:text-[var(--color-primary)]" data-sort="${key}">${label}${drSort.key === key ? (drSort.dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
+    ${drHistogramHtml(report)}
     <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Integrity</p>
     <div class="mt-1 border border-[#ececec] px-2 py-1">${checks}</div>
     <p class="mt-2 text-xs leading-5 text-slate-500">Trailer at byte ${report.trailer.offset.toLocaleString()}, manifest <span class="dr-mono" title="${escapeHtml(report.trailer.manifestSha256)}">${escapeHtml(report.trailer.manifestSha256.slice(0, 24))}…</span>. The manifest is SHA-256 over every block header in order: mode, both sizes, digest.</p>`;
+
+  // B5 — sorting re-renders from the same report; no re-parse, no re-verify.
+  document.querySelectorAll('.dr-sort').forEach(button => button.addEventListener('click', () => {
+    const key = button.dataset.sort;
+    if (!DR_SORTABLE.includes(key)) return;
+    drSort = { key: key, dir: drSort.key === key ? -drSort.dir : 1 };
+    renderDrReport(report, filename);
+  }));
+
+  // B3 — the exact bytes the manifest digest covers, so a native tool can re-verify
+  // without trusting this page.
+  const manifestButton = document.getElementById('dr-manifest');
+  if (manifestButton) manifestButton.addEventListener('click', () => {
+    const material = DrInspect.manifestBytes(report.blocks);
+    downloadBlob(new Blob([material], { type: 'application/octet-stream' }), baseName(filename) + '.manifest.bin');
+    const note = document.getElementById('dr-manifest-note');
+    if (note) {
+      note.textContent = material.length + ' bytes saved — sha256 of this file is the manifest digest in the trailer (' + report.trailer.manifestSha256.slice(0, 16) + '…).';
+      note.classList.remove('hidden');
+    }
+  });
+
+  const compareButton = document.getElementById('dr-compare');
+  if (compareButton) compareButton.addEventListener('click', () => {
+    const picker = document.getElementById('dr-compare-input');
+    if (picker) picker.click();
+  });
 
   const copyButton = document.getElementById('dr-copy');
   const saveButton = document.getElementById('dr-save');
@@ -906,11 +999,51 @@ function drMarkdownReport(report, filename) {
   return lines.join('\n');
 }
 
+/* B6 — two archives, compared by what the format actually promises: per-block plaintext
+ * digests. A block whose SHA-256 appears in both streams carries the same bytes, whatever
+ * the backends chose to do with it. */
+function renderDrCompare(a, b, nameA, nameB) {
+  const holder = document.getElementById('dr-compare-report');
+  if (!holder) return;
+  if (!a || a.error || !b || b.error) {
+    holder.innerHTML = `<p class="text-xs text-red-700">${escapeHtml((a && a.error) || (b && b.error) || 'one of the streams did not parse')}</p>`;
+    holder.classList.remove('hidden');
+    return;
+  }
+  const digestSet = new Set(a.blocks.map(block => block.sha256));
+  const shared = b.blocks.filter(block => digestSet.has(block.sha256)).length;
+  const onlyA = a.blocks.length - shared;
+  const onlyB = b.blocks.length - shared;
+  const fields = [
+    ['blocks', a.blocks.length, b.blocks.length],
+    ['true size', a.header.trueSize, b.header.trueSize],
+    ['after layer 0', a.header.originalSize, b.header.originalSize],
+    ['archive size', a.byteLength, b.byteLength],
+    ['crc32 of original', a.header.crc32Hex, b.header.crc32Hex],
+    ['block access', a.header.blockAccess, b.header.blockAccess],
+    ['layers', a.header.layers.map(x => x.toString(16)).join(' '), b.header.layers.map(x => x.toString(16)).join(' ')]
+  ];
+  holder.innerHTML = `
+    <div class="border border-[#ececec] bg-[#fbfbfb] p-2">
+      <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Comparison</p>
+      <p class="mt-1 text-xs text-slate-600"><b>${escapeHtml(nameA)}</b> vs <b>${escapeHtml(nameB)}</b> — <b>${shared}</b> block${shared === 1 ? '' : 's'} carry identical plaintext, ${onlyA} only in the first, ${onlyB} only in the second.</p>
+      <table class="dr-table mt-2">
+        <thead><tr><th scope="col">field</th><th scope="col">${escapeHtml(nameA)}</th><th scope="col">${escapeHtml(nameB)}</th></tr></thead>
+        <tbody>${fields.map(([label, x, y]) => `<tr><td>${escapeHtml(label)}</td><td class="mono ${String(x) === String(y) ? '' : 'font-bold text-amber-700'}">${escapeHtml(String(x))}</td><td class="mono ${String(x) === String(y) ? '' : 'font-bold text-amber-700'}">${escapeHtml(String(y))}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  holder.classList.remove('hidden');
+}
+
 async function inspectDrFile(file) {
+  const stale = document.getElementById('dr-compare-report');
+  if (stale) { stale.classList.add('hidden'); stale.innerHTML = ''; }
+  drCompareReport = null;
   drReport.innerHTML = '<p class="text-sm text-slate-500">Reading ' + escapeHtml(file.name) + '…</p>';
   const bytes = new Uint8Array(await file.arrayBuffer());
   const report = DrInspect.parse(bytes);
   drLastReport = report;
+  drLastReportName = file.name;
   window.__lastDrReport = report;
   renderDrReport(report, file.name);
   if (!report.error && report.ok) {
@@ -931,6 +1064,22 @@ wireDropZone(drDrop, drInput, list => {
   const file = list[0];
   if (file) inspectDrFile(file);
 });
+
+const drCompareInput = document.getElementById('dr-compare-input');
+if (drCompareInput) {
+  drCompareInput.addEventListener('change', async event => {
+    const file = event.target.files && event.target.files[0];
+    drCompareInput.value = '';
+    if (!file || !drLastReport) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const other = DrInspect.parse(bytes);
+    if (!other.error) {
+      try { await DrInspect.verify(other, sha256Bytes); } catch (_) { /* the diff still works */ }
+    }
+    drCompareReport = other;
+    renderDrCompare(drLastReport, other, drLastReportName || 'first', file.name);
+  });
+}
 
 /* ------------------------------------------------------- project download */
 

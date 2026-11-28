@@ -3,6 +3,41 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.5.0 — 2026-11-29
+
+The report learned to be read, and the reader was fuzzed.
+
+**B4 — a backend histogram.** Nine backends in a 225-row table is a wall; the distribution
+is the story. A bar per backend, sized by share of payload bytes, with the block count
+beside it. Shown when more than one backend appears.
+
+**B5 — a sortable block table.** Every column sorts, both directions, and the header shows
+which. Sorting re-renders from the parsed report: no re-parse, no re-verify.
+
+**B6 — compare two archives.** A second `.dr` and the two are compared by what the format
+actually promises: per-block plaintext digests. A block whose SHA-256 appears in both
+carries the same bytes, whatever the backends did with it. Header fields that differ are
+highlighted.
+
+**B3 — the manifest material, exportable.** One button writes the exact bytes the trailer's
+digest covers, so a native tool can re-verify without trusting this page. The note under
+the report says what the file's own SHA-256 should equal.
+
+**A9 — the reader was fuzzed.** `scripts/fuzz.js` mutates the four real fixtures — 3,000
+seeded iterations, one to four edits each — and asserts that every run ends in a report:
+parsed or refused with a reason, never an exception, never a false verification. In CI, and
+a 400-mutation version inside `test-node.js`. Measured: 18 refused, 2,982 parsed, 2,882 of
+those verified their manifest; the 100 that parsed but did not verify are exactly the
+streams whose block headers were edited, which is what the manifest is for.
+
+**C4 — audio bitrate is a choice.** 64 / 96 / 128 kbps, instead of a hard-coded 96.
+
+**D5 — the block table on a phone.** Under 640 px the seven-column table becomes stacked
+cards, one per block, with the column names as labels.
+
+175 assertions: 125 in `test-node.js`, 50 in `browser-check.js`, 60 cross-checked fields
+against the engine, and 3,000 fuzz iterations.
+
 ## 2.4.0 — 2026-11-29
 
 The engine moved off the main thread, and the reader was checked against the engine's own

@@ -5,7 +5,7 @@
 <p>
   <a href="https://drsamonline.github.io/a2z/"><img alt="live: online" src="docs/assets/badge-live.svg"></a>
   <a href="https://github.com/drsamonline/a2z/actions/workflows/test.yml"><img alt="build: green" src="docs/assets/badge-build.svg"></a>
-  <img alt="tests: 166 assertions" src="docs/assets/badge-tests.svg">
+  <img alt="tests: 175 assertions" src="docs/assets/badge-tests.svg">
   <a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
   <img alt="offline: no network" src="docs/assets/badge-offline.svg">
   <img alt="runtime deps: 0 CDN" src="docs/assets/badge-deps.svg">
@@ -40,7 +40,7 @@
 | **Extract a ZIP** | Every entry written back out, folder structure kept, names sanitised. |
 | **Decompress .gz / .zz** | Detected from the first bytes (gzip `1f 8b`, zlib header check), not from the file name. |
 | **Convert / compress image** | JPEG, PNG, WebP out, at three qualities, on a canvas. |
-| **Convert audio to Opus** | Decoded with WebAudio, recorded as Opus. |
+| **Convert audio to Opus** | Decoded with WebAudio, recorded as Opus at 64, 96 or 128 kbps. |
 | **Minify code or text** | HTML, XML, SVG, CSS, JS, JSON, JSONL, notebooks. Conservative on scripts. |
 | **Optimize PDF** | Re-saved with object streams. May not shrink a file; it says so instead of pretending. |
 | **Repack Office / OpenDocument** | A `.docx` or `.epub` is unpacked and recompressed entry by entry — and handed back untouched if the result grew. |
@@ -157,12 +157,13 @@ covers the engine a2z does run.
 Two suites, no framework, no install:
 
 ```bash
-node test-node.js        # 122 assertions — the reader, the engine, and four streams the engine wrote
-node browser-check.js    # 44 assertions — the page, driven in headless Chromium
+node test-node.js        # 125 assertions — the reader, the engine, and four streams the engine wrote
+node browser-check.js    # 50 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
 
 # with a ziptastic binary to hand, the strongest check there is:
 node scripts/cross-check.js ./ziptastic-1.4.5-linux-x86_64   # 60 fields, reader vs engine
+node scripts/fuzz.js 3000                                    # mutated input, no throw
 ```
 
 `test-node.js` writes CHCE streams the way `block_writer.cpp` writes them — header,

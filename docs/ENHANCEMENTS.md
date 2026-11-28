@@ -4,7 +4,7 @@ An exhaustive list of what could be built next, ranked, with the effort, the ris
 repo that owns it, and how it would be verified. Nothing here is committed work; this is
 the menu. Items marked **decision** need the owner to choose before any code is written.
 
-Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 Effort: **S** ≤ half a day · **M** 1–2 days · **L** ≥ 3 days · **XL** a project of its own.
 Items marked **✅ DONE** shipped in 2.3.0 and now have an assertion in `docs/STATUS.md`.
@@ -26,7 +26,7 @@ where the current build could lose someone's file or freeze their tab.
 | A6 | **Zip64 for > 4 GB archives** | fflate writes Zip64 when needed, but nothing tests it and A1 may make it moot | M | medium | a2z | `test-node.js`: an archive with a forced Zip64 record round-trips |
 | A7 | ✅ **DONE** — **Deterministic output** — a "reproducible archive" toggle that fixes timestamps and ordering | two runs over the same files produce different bytes today; that breaks hashing and diffing | S | low | a2z | `test-node.js`: two builds of the same input are byte-identical |
 | A8 | ✅ **DONE** — **Golden `.dr` fixture from the real engine** | every `.dr` in the suite was written by this repo's own builder, following `block_writer.cpp`; a real engine output would prove the reader against the producer | M | low | ziptastic + a2z | `test-node.js` parses a committed fixture and the manifest verifies |
-| A9 | **Fuzz the reader** | `dr-inspect.js` reads attacker-controlled bytes; the bounds checks are reasoned, not fuzzed | M | low | a2z | a corpus run of 10k mutations: no throw escapes `parse()` |
+| A9 | ✅ **DONE** — **Fuzz the reader** | `dr-inspect.js` reads attacker-controlled bytes; the bounds checks are reasoned, not fuzzed | M | low | a2z | a corpus run of 10k mutations: no throw escapes `parse()` |
 
 ---
 
@@ -36,10 +36,10 @@ where the current build could lose someone's file or freeze their tab.
 |---|---|---|---|---|---|---|
 | B1 | **`ziptastic info` field parity** — same labels, same order, same meanings | a user comparing the browser report with `ziptastic info` should see the same words | S | low | a2z | a table in `docs/ZIPTASTIC.md` mapping each field to its CLI counterpart |
 | B2 | **Split archives and SFX** — detect a joined `.dr` set and a stub, and say so | the stub rule is implemented but a *multi-part* set is not recognised | M | medium | a2z | fixture: two parts concatenated; report names the boundary |
-| B3 | **Export the manifest material** as the exact bytes the digest covers | lets a native tool re-verify what the browser verified, without trusting the browser | S | low | a2z | `test-node.js`: exported bytes hash to the stored digest |
-| B4 | **Mode histogram** — a small bar chart of blocks per backend | a 225-block archive's mode table is unreadable as a list; the distribution is the story | S | low | a2z | visual check; counts asserted |
-| B5 | **Sort and filter the block table** by offset, size, ratio, mode | same reason | S | low | a2z | browser assertion: sorting changes row order |
-| B6 | **Diff two `.dr` files** — block tables side by side | answers "what changed between these two archives" with no decoding | M | low | a2z | fixture pair with one edited block; the diff names it |
+| B3 | ✅ **DONE** — **Export the manifest material** as the exact bytes the digest covers | lets a native tool re-verify what the browser verified, without trusting the browser | S | low | a2z | `test-node.js`: exported bytes hash to the stored digest |
+| B4 | ✅ **DONE** — **Mode histogram** — a small bar chart of blocks per backend | a 225-block archive's mode table is unreadable as a list; the distribution is the story | S | low | a2z | visual check; counts asserted |
+| B5 | ✅ **DONE** — **Sort and filter the block table** by offset, size, ratio, mode | same reason | S | low | a2z | browser assertion: sorting changes row order |
+| B6 | ✅ **DONE** — **Diff two `.dr` files** — block tables side by side | answers "what changed between these two archives" with no decoding | M | low | a2z | fixture pair with one edited block; the diff names it |
 | B7 | ✅ **DONE** — **Layer 0 explainer** — what each transform means for the user's own file | `gzip inflation` and `CD sector ECC` are opaque; the report already names them but does not explain them | S | low | a2z | copy review; each chip links to its entry |
 | B8 | **Best-effort header for v7 and earlier** — version, sizes, block count, and an explicit "the rest cannot be read" | a v7 file is refused outright today; showing what *is* certain helps the user decide to upgrade | M | **high — this is a boundary question**: the family rule is that a reader must not guess | decision | `docs/ZIPTASTIC.md` § a v7 stream |
 | B9 | ✅ **DONE** — **Cross-check against `ziptastic` in CI** — run the release binary on a fixture and compare its `info` output with the reader's report | turns "follows the spec" into "agrees with the implementation" | L | medium | ziptastic + a2z | CI job diffing two JSON reports |
@@ -53,7 +53,7 @@ where the current build could lose someone's file or freeze their tab.
 | C1 | **Brotli and Zstandard via vendored WASM** | neither exists in `CompressionStream` (probed); brotli typically beats gzip by 15–20% on text and zstd is far faster | L | medium — +100–300 KB of vendored bytes, and a second engine to keep honest | decision | `test-node.js`: round-trip through the WASM codec; size vs gzip measured and reported |
 | C2 | **Target-size image compression** — binary search on quality until the file fits a byte budget | "make this under 200 KB" is the request people actually have; `app-image-toolkit` already does this | M | low | a2z | `test-node.js` on a fixture: output ≤ budget, and the curve is reported |
 | C3 | **Measured store-rule table** | the `PRECOMPRESSED` list is reasoned, not measured; ziptastic's culture is to publish the numbers, including the losses | M | low | a2z | `docs/COMPRESSION.md`: per-extension table, deflate-vs-store, measured |
-| C4 | **Audio: bitrate and channel control** | 96 kbps is hard-coded | S | low | a2z | manual: two bitrates produce two sizes |
+| C4 | ✅ **DONE** — **Audio: bitrate and channel control** | 96 kbps is hard-coded | S | low | a2z | manual: two bitrates produce two sizes |
 | C5 | **Reversible text canonicalisation before compression** — lexora's idea, applied to `.txt` / `.csv` / `.json` | normalising line endings and trailing space is worth a few percent on text, and lexora proves byte-exact recovery is possible | L | **high** — a lossy "canonicaliser" corrupts files; only ship with a recovery sidecar | lexora + a2z | `test-node.js`: decode(encode(x)) == x over a corpus of awkward inputs |
 | C6 | **PDF page operations** — merge, split, rotate, number | `pdf-lib` already does it; `offline-pdf-toolkit` already ships it | M | low | **boundary decision** — kosh and offline-pdf-toolkit both claim this ground | none until the owner picks the repo |
 | C7 | **Parallel per-file compression** with a worker pool | a batch of 40 images is serial today | M | medium | a2z | timing table in `docs/STATUS.md` |
@@ -70,7 +70,7 @@ where the current build could lose someone's file or freeze their tab.
 | D2 | ✅ **DONE** — **Table semantics in the report** — `<caption>`, `scope="col"`, a summary sentence | the block table is the densest thing in the app and is currently unlabelled for a screen reader | S | low | a2z | axe or manual screen-reader pass; assertion on `caption` and `scope` |
 | D3 | ✅ **DONE** — **Focus management after a run** — move focus to the results heading | a keyboard user has no idea anything happened | S | low | a2z | browser assertion: `document.activeElement` after processing |
 | D4 | **Live progress announcements** via `aria-live="polite"` | `role="status"` exists but only for the final line | S | low | a2z | browser assertion |
-| D5 | **Mobile table fallback** — stacked cards under 640 px | a 7-column table on a phone is a scrollbar | S | low | a2z | screenshot at 380 px |
+| D5 | ✅ **DONE** — **Mobile table fallback** — stacked cards under 640 px | a 7-column table on a phone is a scrollbar | S | low | a2z | screenshot at 380 px |
 | D6 | **Queue persistence across reload** — opt-in, IndexedDB | a reload loses the queue; the privacy policy says nothing persists, so this changes the policy | M | medium | decision | `PRIVACY.md` updated in the same commit |
 | D7 | ✅ **DONE** — **Report as Markdown** — one click, pasteable into an issue | "Copy report" is plain text with an ad-hoc layout | S | low | a2z | assertion on the first lines of the copied text |
 | D8 | **Landing page** at `docs/index.html` | every other member has one; a2z's root *is* the app, so a landing page may be duplication | M | low | decision | `PAGES.json` updated if it is built |
@@ -118,8 +118,8 @@ Recorded so they are not re-proposed as new.
 | 2 | ~~A1~~, ~~A5~~, ~~A7~~, ~~D2~~, ~~D3~~, D4 | done except D4, which `role="status"` already covers for the final line |
 | 3 | ~~A8~~, B9, E8 | A8 done and it found three bugs; B9 and E8 remain |
 | 4 | ~~A2~~, ~~A3~~, ~~A4~~, C7 | done — one worker; a pool is the remaining half of C7 |
-| 5 | D1, D5, ~~D7~~, B1, B3, B4, B5, B6, ~~B7~~ | reach and depth on the report |
-| 6 | C2, C3, C4, C8 | measured improvements to the compression bench |
+| 5 | D1, ~~D5~~, ~~D7~~, B1, ~~B3~~, ~~B4~~, ~~B5~~, ~~B6~~, ~~B7~~ | done except D1 (i18n) and B1 (parity table) |
+| 6 | C2, C3, ~~C4~~, ~~C8~~ | measured improvements to the compression bench |
 | 7 | C1, C5, C6, D6, D8, B8 | each needs a decision before code: a new engine, a recovery format, a repo boundary, a privacy change, a page, a format rule |
 
 ---

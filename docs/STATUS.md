@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.5.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -46,6 +46,12 @@ Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 31 | gzip carries the original name and mtime | `compression.js` | `test-node.js`: *the original name is stored* |
 | 32 | Report as Markdown | `app.js` | browser suite: *the Markdown report starts with a heading* |
 | 33 | Layer 0 chips explain themselves | `app.js` | tooltip carries the format's own sentence |
+| 34 | Backend histogram, sized by payload share | `app.js` | browser suite: *a backend histogram is drawn* |
+| 35 | Sortable block table, both directions | `app.js` | browser suite: *sorting re-orders the block table* |
+| 36 | Compare two `.dr` archives by plaintext digest | `app.js` | browser suite: *the comparison names the shared block* |
+| 37 | Manifest material exportable for native re-verification | `app.js` | browser suite: *the manifest material can be saved* |
+| 38 | Audio bitrate 64 / 96 / 128 kbps | `app.js` | code path; note reports the chosen rate |
+| 39 | Block table becomes stacked cards under 640 px | `theme.css` | CSS media query; same markup |
 
 ### 1.2 Offline
 
@@ -92,6 +98,7 @@ Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 44 | A shrinking Layer 0 is reported as a fact | `test-node.js`: *a shrinking Layer 0 is reported as a fact, not a failure* |
 | 45 | The manifest is checked even when another check failed | `test-node.js`: *and it catches the edit* |
 | 46 | **60 fields cross-checked against `ziptastic info`**, no disagreement | `scripts/cross-check.js`, CI job | `node scripts/cross-check.js <binary>` |
+| 47 | **Fuzzed**: 3,000 mutations, no throw, no false verification | `scripts/fuzz.js`, CI step | `node scripts/fuzz.js 3000` |
 
 ### 1.4c Three bugs the engine's own output found
 
@@ -105,10 +112,11 @@ Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 122 | `node test-node.js` |
-| Headless Chromium | 44 | `node browser-check.js` |
+| Node | 125 | `node test-node.js` |
+| Headless Chromium | 50 | `node browser-check.js` |
 | Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
-| **Total assertions** | **166** | plus the 60-field comparison |
+| Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
+| **Total assertions** | **175** | plus 60 fields and 3,000 mutations |
 
 ---
 

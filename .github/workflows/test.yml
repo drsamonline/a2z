@@ -18,6 +18,8 @@ jobs:
         run: node test-node.js
       - name: MANIFEST.json is not stale
         run: python3 scripts/manifest.py --check
+      - name: The reader survives mutated input
+        run: node scripts/fuzz.js 3000
 
   cross-check:
     # B9 / E8: does the browser reader agree with the engine's own `info` output?

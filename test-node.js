@@ -275,6 +275,46 @@ async function main() {
     JSON.stringify(brokenVerification).slice(0, 120));
   ok('and it catches the edit', brokenVerification.ok === false);
 
+  /* ------------------------------------------------------------ CHCE: fuzz */
+  section('CHCE v8 — mutated input never throws');
+  // The reader parses attacker-controlled bytes. 400 seeded mutations of the real fixtures
+  // must each end in a report — with an error, or parsed — and never in an exception.
+  {
+    let threw = 0;
+    let parsed = 0;
+    let refused = 0;
+    let falseVerification = 0;
+    for (let i = 0; i < 400; i++) {
+      const source = new Uint8Array(fs.readFileSync(path.join(FIXTURES, ['note.dr', 'prose.dr', 'table.dr', 'parallel-blocks.dr'][i % 4])));
+      const mutated = Uint8Array.from(source);
+      let state = (0x9e3779b9 ^ i) >>> 0 || 1;
+      const next = () => { state ^= state << 13; state >>>= 0; state ^= state >> 17; state ^= state << 5; state >>>= 0; return state / 4294967296; };
+      const edits = 1 + Math.floor(next() * 4);
+      for (let e = 0; e < edits; e++) mutated[Math.floor(next() * mutated.length)] = Math.floor(next() * 256);
+      let report;
+      try {
+        report = DrInspect.parse(mutated);
+      } catch (error) {
+        threw++;
+        continue;
+      }
+      if (report.error) { refused++; continue; }
+      parsed++;
+      // A stream whose block headers were edited must not verify: the manifest covers
+      // mode, both sizes and each digest, so a changed header is caught by definition.
+      const result = await DrInspect.verify(report, webSha);
+      if (result.checked && result.ok) {
+        const pristine = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, ['note.dr', 'prose.dr', 'table.dr', 'parallel-blocks.dr'][i % 4]))));
+        const sameHeaders = JSON.stringify(pristine.blocks.map(b => [b.mode, b.uncompressedSize, b.compressedSize, b.sha256])) ===
+          JSON.stringify(report.blocks.map(b => [b.mode, b.uncompressedSize, b.compressedSize, b.sha256]));
+        if (!sameHeaders) falseVerification++;
+      }
+    }
+    ok('no mutation makes the reader throw', threw === 0, threw + ' threw');
+    ok('mutated streams either parse or are refused with a reason', parsed + refused === 400, parsed + ' parsed, ' + refused + ' refused');
+    ok('no edited block header is ever reported as verified', falseVerification === 0, falseVerification + ' false verifications');
+  }
+
   /* ------------------------------------------------------------- compression */
   section('compression — gzip, deflate, ZIP');
   const text = Buffer.from('a2z '.repeat(4000));
