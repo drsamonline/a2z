@@ -337,6 +337,20 @@ async function main() {
   equal('a repacked container keeps every entry', repackedEntries.length, 2);
   ok('repacking a container does not lose the XML', repackedEntries.some(e => e.name === 'word/document.xml'));
 
+  section('compression — the gzip header');
+  // C8: a gzip member can carry the original name and mtime; without them a .gz is anonymous.
+  const named = Buffer.from(await Compression.gzip(Buffer.from('hello a2z '.repeat(50)), {
+    level: 9, name: 'notes.txt', mtime: new Date(Date.UTC(2026, 0, 2, 3, 4, 5))
+  }));
+  ok('the FNAME flag is set', (named[3] & 0x08) === 0x08);
+  let storedName = '';
+  if (named[3] & 0x08) { let i = 10; while (named[i] !== 0 && i < named.length) storedName += String.fromCharCode(named[i++]); }
+  equal('the original name is stored', storedName, 'notes.txt');
+  equal('the mtime is stored', named.readUInt32LE(4), Math.floor(Date.UTC(2026, 0, 2, 3, 4, 5) / 1000));
+  const anonymous = Buffer.from(await Compression.gzip(Buffer.from('x')));
+  ok('a nameless gzip sets no FNAME', (anonymous[3] & 0x08) === 0);
+  ok('a named gzip still round-trips', Buffer.from(await Compression.gunzip(named)).toString() === 'hello a2z '.repeat(50));
+
   section('compression — containment and reproducibility');
   // A5: an entry name comes from someone else's archive.
   equal('a traversal segment is dropped', Compression.safeEntryName('../../etc/passwd'), 'etc/passwd');

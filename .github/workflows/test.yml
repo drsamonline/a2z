@@ -19,6 +19,23 @@ jobs:
       - name: MANIFEST.json is not stale
         run: python3 scripts/manifest.py --check
 
+  cross-check:
+    # B9 / E8: does the browser reader agree with the engine's own `info` output?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch the engine release binary
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download v1.4.5 -R drsamonline/ziptastic --pattern 'ziptastic-*-linux-x86_64' --dir .
+      - name: Compare every field the reader and the engine both report
+        run: |
+          chmod +x ziptastic-*-linux-x86_64
+          node scripts/cross-check.js ./ziptastic-*-linux-x86_64
+
   browser:
     runs-on: ubuntu-latest
     steps:

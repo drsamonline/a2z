@@ -106,19 +106,28 @@
     });
   }
 
+  /* C8 — a gzip member can carry the original file name and modification time in its
+   * header. Some tools display them; without them a `.gz` is anonymous. */
+  function gzipOptions(level, opts) {
+    var options = { level: level };
+    if (opts && opts.name) options.filename = String(opts.name).slice(0, 255);
+    if (opts && opts.mtime instanceof Date) options.mtime = opts.mtime;
+    return options;
+  }
+
   function gzip(bytes, opts) {
     bytes = toBytes(bytes);
     var f = fflate_();
     var level = opts && opts.level !== undefined ? levelOf(opts.level) : null;
     // A level is only meaningful to fflate; Compression Streams takes no level. So an
     // explicit level routes through fflate, and the default uses the native path.
-    if (level !== null && f) return Promise.resolve(f.gzipSync(bytes, { level: level }));
+    if (level !== null && f) return Promise.resolve(f.gzipSync(bytes, gzipOptions(level, opts)));
     if (hasStreams()) return transform(bytes, 'gzip', 'compress').catch(function () {
       if (!f) throw new Error('Compression is unavailable in this browser.');
-      return f.gzipSync(bytes, { level: level === null ? 6 : level });
+      return f.gzipSync(bytes, gzipOptions(level === null ? 6 : level, opts));
     });
     if (!f) return Promise.reject(new Error('Compression is unavailable in this browser.'));
-    return Promise.resolve(f.gzipSync(bytes, { level: level === null ? 6 : level }));
+    return Promise.resolve(f.gzipSync(bytes, gzipOptions(level === null ? 6 : level, opts)));
   }
 
   function deflate(bytes, opts) {

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TRACKED = [
-    "index.html", "theme.css", "app.js", "compression.js", "dr-inspect.js", "styles/app.css",
+    "index.html", "theme.css", "app.js", "compression.js", "dr-inspect.js", "engine.js", "worker.js", "styles/app.css",
     "vendor/export-kit.js", "vendor/fflate.min.js", "vendor/pdf-lib.min.js",
     "assets/fonts/dm-sans-var.woff2", "assets/fonts/manrope-var.woff2", "assets/icon.svg",
     "README.md", "LICENSE", "NOTICE.md", "PRIVACY.md", "SECURITY.md", "CHANGELOG.md", "VERSION",
@@ -27,7 +27,7 @@ TRACKED = [
     "docs/shot.png", "docs/shot-dr.png",
     "docs/assets/badge-live.svg", "docs/assets/badge-build.svg", "docs/assets/badge-tests.svg",
     "docs/assets/badge-licence.svg", "docs/assets/badge-offline.svg", "docs/assets/badge-deps.svg",
-    "scripts/build-styles.sh", "scripts/badges.py", "scripts/manifest.py", "scripts/shot.js",
+    "scripts/build-styles.sh", "scripts/badges.py", "scripts/manifest.py", "scripts/shot.js", "scripts/cross-check.js",
     "scripts/make-fixtures.sh",
     "tests/fixtures/README.md", "tests/fixtures/note.dr", "tests/fixtures/prose.dr",
     "tests/fixtures/table.dr", "tests/fixtures/parallel-blocks.dr",

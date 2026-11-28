@@ -24,6 +24,46 @@ let files = [];
 let outputFiles = [];
 let level = 'balanced';
 let reproducible = false;
+let activeJob = null;
+
+/* A3 — progress. The worker reports per entry; the bar and the text both follow it. */
+const progressWrap = document.getElementById('progress-wrap');
+const progressBar = document.getElementById('progress-bar');
+const progressText = document.getElementById('progress-text');
+const cancelButton = document.getElementById('cancel-run');
+
+function reportProgress(label) {
+  return ({ done, total, label: step }) => {
+    if (!progressWrap) return;
+    progressWrap.classList.remove('hidden');
+    const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    if (progressBar) {
+      progressBar.value = pct;
+      progressBar.textContent = pct + '%';
+    }
+    if (progressText) progressText.textContent = `${label} — ${step || 'working'} (${pct}%)`;
+  };
+}
+
+function hideProgress() {
+  if (progressWrap) progressWrap.classList.add('hidden');
+  if (progressBar) progressBar.value = 0;
+  if (progressText) progressText.textContent = '';
+}
+
+if (cancelButton) {
+  cancelButton.addEventListener('click', () => {
+    if (activeJob) {
+      activeJob.cancel();
+      setStatus('Stopping after the current step…', 'info');
+    }
+  });
+}
+
+// compression.js takes `data`; the worker carries `bytes` so buffers can be transferred.
+function toZipEntries(entries) {
+  return entries.map(entry => ({ name: entry.name, data: entry.bytes, date: entry.date }));
+}
 
 /* A1 — stated ceilings. A browser tab has a memory budget, and a page that attempts a
  * 4 GB archive without saying so is a page that dies mid-run and takes the user's work
@@ -408,23 +448,17 @@ async function optimizePdf(file) {
 async function repackOffice(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (legacyOfficeExt.has(extOf(file.name))) {
-    const archived = await Compression.zip([{
-      name: file.name,
-      data: bytes,
-      date: entryDate()
-    }], {
+    const archived = await inWorkerOrHere('zip', {
+      entries: [{ name: file.name, bytes, date: entryDate() }],
       level,
       smart: true
-    });
+    }, reportProgress(file.name));
     return {
       blob: bytesBlob(archived, 'application/zip'),
       name: outputName(file.name, 'zip')
     };
   }
-  const repacked = await Compression.repack(bytes, {
-    level,
-    smart: true
-  });
+  const repacked = await inWorkerOrHere('repack', { bytes, level, smart: true }, reportProgress(file.name));
   // Recompressing a package only helps if it actually got smaller; a package that grew is
   // handed back untouched, so the action never makes a document worse.
   if (repacked.length >= bytes.length) {
@@ -440,11 +474,29 @@ async function repackOffice(file) {
   };
 }
 
+// A2 — every expensive call goes through the worker when one can be created, and falls
+// back to the same function on the main thread when it cannot (`file://` origins).
+async function inWorkerOrHere(op, payload, onProgress) {
+  const job = Engine.available() ? Engine.submit(op, payload, { onProgress }) : null;
+  if (job) {
+    activeJob = job;
+    try {
+      return await job.promise;
+    } finally {
+      activeJob = null;
+    }
+  }
+  const options = payload.level === undefined ? undefined : { level: payload.level, smart: payload.smart };
+  const bytes = op === 'zip' ?
+    await Compression.zip(toZipEntries(payload.entries), options) :
+    await Compression[op](payload.bytes, options);
+  if (onProgress) onProgress({ done: 1, total: 1, label: 'done' });
+  return bytes;
+}
+
 async function gzipFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const out = await Compression.gzip(bytes, {
-    level
-  });
+  const out = await inWorkerOrHere('gzip', { bytes, level, name: file.name, mtime: entryDate() || new Date(file.lastModified) }, reportProgress(file.name));
   return {
     blob: bytesBlob(out, 'application/gzip'),
     name: `${file.name}.gz`
@@ -453,9 +505,7 @@ async function gzipFile(file) {
 
 async function deflateFile(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const out = await Compression.deflate(bytes, {
-    level
-  });
+  const out = await inWorkerOrHere('deflate', { bytes, level }, reportProgress(file.name));
   return {
     blob: bytesBlob(out, 'application/zlib'),
     name: `${file.name}.zz`
@@ -479,7 +529,14 @@ async function gunzipFile(file) {
 }
 
 async function unzipFile(file) {
-  const entries = await Compression.unzip(new Uint8Array(await file.arrayBuffer()));
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const entries = Engine.available() ?
+    await (function () {
+      const job = Engine.submit('unzip', { bytes }, { onProgress: reportProgress(file.name) });
+      activeJob = job;
+      return job.promise.finally(() => { activeJob = null; });
+    })() :
+    await Compression.unzip(bytes);
   const total = entries.reduce((sum, entry) => sum + entry.data.length, 0);
   if (total > LIMITS.unpacked) {
     throw new Error('This archive unpacks to ' + prettySize(total) + ', over the ' +
@@ -589,13 +646,10 @@ processButton.addEventListener('click', async () => {
       const entries = [];
       for (const file of files) entries.push({
         name: file.name,
-        data: new Uint8Array(await file.arrayBuffer()),
+        bytes: new Uint8Array(await file.arrayBuffer()),
         date: entryDate()
       });
-      const archived = await Compression.zip(entries, {
-        level,
-        smart: true
-      });
+      const archived = await inWorkerOrHere('zip', { entries, level, smart: true }, reportProgress('the batch'));
       const total = files.reduce((sum, file) => sum + file.size, 0);
       const output = {
         blob: bytesBlob(archived, 'application/zip'),
@@ -630,6 +684,7 @@ processButton.addEventListener('click', async () => {
   }
 
   results.removeAttribute('aria-busy');
+  hideProgress();
   if (successes) {
     setStatus(`${successes} of ${files.length} file${files.length === 1 ? '' : 's'} handled.`, successes === files.length ? 'success' : 'info');
     downloadAllButton.classList.toggle('hidden', outputFiles.length < 2);
@@ -650,13 +705,10 @@ downloadAllButton.addEventListener('click', async () => {
     const entries = [];
     for (const output of outputFiles) entries.push({
       name: output.name,
-      data: new Uint8Array(await output.blob.arrayBuffer()),
+      bytes: new Uint8Array(await output.blob.arrayBuffer()),
       date: entryDate()
     });
-    const archived = await Compression.zip(entries, {
-      level: 'balanced',
-      smart: true
-    });
+    const archived = await inWorkerOrHere('zip', { entries, level: 'balanced', smart: true }, reportProgress('the results'));
     downloadBlob(bytesBlob(archived, 'application/zip'), 'a2z-results.zip');
   } catch (error) {
     setStatus(error.message || 'Could not create ZIP.', 'error');
@@ -709,7 +761,7 @@ function renderDrReport(report, filename) {
     `<div class="border border-amber-200 bg-amber-50 p-3"><p class="text-sm font-extrabold text-amber-800">${failed.length} check${failed.length === 1 ? '' : 's'} failed</p><p class="mt-1 text-xs leading-5 text-amber-700">${escapeHtml(failed.map(c => c.name).join(', '))}. A stream that fails these is refused by ziptastic too.</p></div>`;
 
   const transformList = h.layerList.length ?
-    h.layerList.map(l => `<span class="inline-block border border-[#dcdcdc] bg-[#fafafa] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">${escapeHtml(l.name)}</span>`).join(' ') :
+    h.layerList.map(l => `<span title="${escapeHtml(l.detail)}" class="inline-block border border-[#dcdcdc] bg-[#fafafa] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">${escapeHtml(l.name)}</span>`).join(' ') :
     '<span class="text-xs text-slate-500">none — the input was compressed as it arrived</span>';
 
   const flagList = h.flagList.length ?
@@ -736,6 +788,7 @@ function renderDrReport(report, filename) {
       </div>
       <div class="flex gap-1.5">
         <button id="dr-copy" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Copy report</button>
+        <button id="dr-markdown" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Copy as Markdown</button>
         <button id="dr-save" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Save as JSON</button>
       </div>
     </div>
@@ -781,6 +834,13 @@ function renderDrReport(report, filename) {
       .then(() => { copyButton.textContent = 'Copied'; setTimeout(() => { copyButton.textContent = 'Copy report'; }, 1600); })
       .catch(() => { copyButton.textContent = 'Copy failed'; });
   });
+  const markdownButton = document.getElementById('dr-markdown');
+  if (markdownButton) markdownButton.addEventListener('click', () => {
+    const text = drMarkdownReport(report, filename);
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard')))
+      .then(() => { markdownButton.textContent = 'Copied'; setTimeout(() => { markdownButton.textContent = 'Copy as Markdown'; }, 1600); })
+      .catch(() => { markdownButton.textContent = 'Copy failed'; });
+  });
   if (saveButton) saveButton.addEventListener('click', () => {
     const json = JSON.stringify(Object.assign({ file: filename }, report), null, 2);
     downloadBlob(new Blob([json], { type: 'application/json' }), baseName(filename) + '.dr-report.json');
@@ -810,11 +870,48 @@ function drTextReport(report, filename) {
   return lines.join('\n');
 }
 
+/* D7 — the same report as Markdown, for pasting into an issue. */
+function drMarkdownReport(report, filename) {
+  const lines = [];
+  lines.push('# a2z — ziptastic report');
+  lines.push('');
+  lines.push('`' + filename + '` · ' + report.byteLength + ' bytes');
+  lines.push('');
+  if (report.error) {
+    lines.push('**Not readable as CHCE.** ' + report.error);
+    return lines.join('\n');
+  }
+  const h = report.header;
+  const failed = report.checks.filter(c => !c.ok);
+  lines.push(failed.length ?
+    '**' + failed.length + ' check(s) failed:** ' + failed.map(c => c.name).join(', ') :
+    '**Structurally sound** — ' + report.checks.length + ' checks passed. Payloads need `ziptastic d` to decode.');
+  lines.push('');
+  lines.push('| field | value |');
+  lines.push('|---|---|');
+  lines.push('| format | v' + h.version + ' |');
+  lines.push('| original size | ' + h.trueSize + ' |');
+  lines.push('| after layer 0 | ' + h.originalSize + ' |');
+  lines.push('| archive size | ' + report.byteLength + ' |');
+  lines.push('| crc32 | `' + h.crc32Hex + '` |');
+  lines.push('| block access | ' + h.blockAccessText + ' |');
+  lines.push('| layers | ' + (h.layerList.map(l => l.name).join(', ') || 'none') + ' |');
+  lines.push('');
+  lines.push('| # | offset | backend | plain | payload | ratio |');
+  lines.push('|---|---|---|---|---|---|');
+  report.blocks.forEach(b => lines.push('| ' + b.index + ' | ' + b.offset + ' | ' + b.modeName + ' | ' +
+    b.uncompressedSize + ' | ' + b.compressedSize + ' | ' + (b.ratio * 100).toFixed(1) + '% |'));
+  lines.push('');
+  lines.push('manifest sha256: `' + report.trailer.manifestSha256 + '`');
+  return lines.join('\n');
+}
+
 async function inspectDrFile(file) {
   drReport.innerHTML = '<p class="text-sm text-slate-500">Reading ' + escapeHtml(file.name) + '…</p>';
   const bytes = new Uint8Array(await file.arrayBuffer());
   const report = DrInspect.parse(bytes);
   drLastReport = report;
+  window.__lastDrReport = report;
   renderDrReport(report, file.name);
   if (!report.error && report.ok) {
     try {

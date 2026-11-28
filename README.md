@@ -5,7 +5,7 @@
 <p>
   <a href="https://drsamonline.github.io/a2z/"><img alt="live: online" src="docs/assets/badge-live.svg"></a>
   <a href="https://github.com/drsamonline/a2z/actions/workflows/test.yml"><img alt="build: green" src="docs/assets/badge-build.svg"></a>
-  <img alt="tests: 153 assertions" src="docs/assets/badge-tests.svg">
+  <img alt="tests: 166 assertions" src="docs/assets/badge-tests.svg">
   <a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
   <img alt="offline: no network" src="docs/assets/badge-offline.svg">
   <img alt="runtime deps: 0 CDN" src="docs/assets/badge-deps.svg">
@@ -157,9 +157,12 @@ covers the engine a2z does run.
 Two suites, no framework, no install:
 
 ```bash
-node test-node.js        # 117 assertions — the reader, the engine, and four streams the engine wrote
-node browser-check.js    # 36 assertions — the page, driven in headless Chromium
+node test-node.js        # 122 assertions — the reader, the engine, and four streams the engine wrote
+node browser-check.js    # 44 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
+
+# with a ziptastic binary to hand, the strongest check there is:
+node scripts/cross-check.js ./ziptastic-1.4.5-linux-x86_64   # 60 fields, reader vs engine
 ```
 
 `test-node.js` writes CHCE streams the way `block_writer.cpp` writes them — header,
@@ -168,6 +171,11 @@ purpose: a v7 stream, a reserved flag bit, an edited block digest, a size that n
 adds up, a stream truncated inside its trailer. It also round-trips gzip, deflate and ZIP
 byte for byte, proves a `.jpg` is stored rather than deflated, and proves a duplicate entry
 name is suffixed instead of overwritten.
+
+`scripts/cross-check.js` runs the engine's own `info` on the four fixtures and compares
+every field both sides can report — version, sizes, CRC-32, block count, block access, layer
+bytes, and each block's offset, sizes and backend. It runs in CI against the v1.4.5 release
+binary.
 
 `browser-check.js` serves the repository through request interception on
 `http://localhost/` (a secure context, so `crypto.subtle` exists), then checks that no
@@ -199,6 +207,8 @@ theme.css           design tokens and the two vendored fonts
 styles/app.css      Tailwind, built once and committed (scripts/build-styles.sh)
 app.js              the UI
 compression.js      the engine: gzip, deflate, ZIP, unzip, repack
+worker.js           that engine, off the main thread
+engine.js           the main-thread client: one job at a time, progress, cancel
 dr-inspect.js       the CHCE v8 reader
 vendor/             export-kit, fflate, pdf-lib — all vendored, read-only
 assets/fonts/       DM Sans and Manrope, variable woff2

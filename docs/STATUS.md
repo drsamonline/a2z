@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -39,6 +39,13 @@ Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 24 | Entry-name sanitiser, tested directly | `compression.js` `safeEntryName()` | `test-node.js`: 7 containment assertions |
 | 25 | Block table labelled for a screen reader (`caption`, `scope`) | `app.js` | browser suite: *the block table is labelled for a screen reader* |
 | 26 | Focus moves to the results after a run; `aria-busy` during it | `app.js` | code path; heading carries `tabindex="-1"` |
+| 27 | Compression runs in a worker; the page keeps painting | `worker.js`, `engine.js` | browser suite: *a worker can be created on this origin* |
+| 28 | Worker output is byte-identical to the main thread | `engine.js` | browser suite: *byte-identical output to the main thread* |
+| 29 | Progress per entry, with a bar and a Stop button | `app.js`, `worker.js` | browser suite: *progress ends at 100%* |
+| 30 | Cancellation rejects instead of resolving | `engine.js` | browser suite: *a cancelled job rejects* |
+| 31 | gzip carries the original name and mtime | `compression.js` | `test-node.js`: *the original name is stored* |
+| 32 | Report as Markdown | `app.js` | browser suite: *the Markdown report starts with a heading* |
+| 33 | Layer 0 chips explain themselves | `app.js` | tooltip carries the format's own sentence |
 
 ### 1.2 Offline
 
@@ -84,6 +91,7 @@ Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 43 | A `--parallel` stream (flag `0x10`) is accepted, not failed | `test-node.js`: *a `--parallel` stream is not reported as failing* |
 | 44 | A shrinking Layer 0 is reported as a fact | `test-node.js`: *a shrinking Layer 0 is reported as a fact, not a failure* |
 | 45 | The manifest is checked even when another check failed | `test-node.js`: *and it catches the edit* |
+| 46 | **60 fields cross-checked against `ziptastic info`**, no disagreement | `scripts/cross-check.js`, CI job | `node scripts/cross-check.js <binary>` |
 
 ### 1.4c Three bugs the engine's own output found
 
@@ -97,9 +105,10 @@ Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 117 | `node test-node.js` |
-| Headless Chromium | 36 | `node browser-check.js` |
-| **Total** | **153** | — |
+| Node | 122 | `node test-node.js` |
+| Headless Chromium | 44 | `node browser-check.js` |
+| Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
+| **Total assertions** | **166** | plus the 60-field comparison |
 
 ---
 
@@ -122,6 +131,7 @@ Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
 | ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |
 | O5 | No automated assertion for audio, minify or PDF paths | nothing | they need a fixture and a browser assertion each |
+| O7 | The worker pool is one worker | nothing | C7: a pool sized to `hardwareConcurrency` |
 | ~~O6~~ | ~~No stated input ceilings~~ | **done** — 250 MB / 750 MB / 500 MB, stated and enforced | `LIMITS` in `app.js` |
 
 ### 2.3 Browser capability, measured not assumed

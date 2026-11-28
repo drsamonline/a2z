@@ -41,6 +41,17 @@ is not simply comes out about the same size. The app reports the number either w
 The `storedNames` array on a built archive records which entries were stored, so a test
 can assert the rule rather than trust it.
 
+## Where it runs
+
+`worker.js` runs this module in a worker thread and `engine.js` talks to it: one job at a
+time, progress per entry, and a cancel that rejects instead of resolving. The archive a
+worker produces is byte-identical to the one built on the main thread — asserted, not
+assumed — because both call the same functions with the same arguments.
+
+If a worker cannot be created (`file://` origins refuse), `Engine.available()` is false and
+the app runs the same code on the main thread. The page still works; it just stops painting
+while a large archive is built.
+
 ## What the engine does not do
 
 - It does not choose a level by looking at the file. Fast, Balanced and Maximum are the

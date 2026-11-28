@@ -100,6 +100,7 @@
             <p class="mt-1 text-sm font-bold text-slate-800">Drop files here, or <span class="text-[var(--color-primary)]">browse</span></p>
             <p class="mt-0.5 text-xs text-[var(--color-muted)]">Images, audio, documents, code, archives — and ziptastic .dr</p>
             <p class="mt-1 text-[11px] text-slate-400">Up to 250 MB per file · 750 MB per selection · 500 MB unpacked</p>
+            <p class="mt-0.5 text-[11px] text-slate-400">Compression runs in a worker thread, so the page keeps responding.</p>
           </div>
 
           <div id="queue-wrap" class="mt-3 hidden">
@@ -159,6 +160,13 @@
                 <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" stroke-linecap="round" stroke-linejoin="round" />
               </svg><span>Run action</span></button><button id="download-all" class="tile-action hidden h-12 rounded-sm border border-[var(--color-border)] px-5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50">Download all as ZIP</button></div>
           <div id="status" class="mt-3 hidden rounded-sm px-3 py-2.5 text-sm" role="status" aria-live="polite"></div>
+          <div id="progress-wrap" class="mt-2 hidden">
+            <div class="flex items-center gap-2">
+              <progress id="progress-bar" max="100" value="0" class="h-2 flex-1 accent-[var(--color-primary)]">0%</progress>
+              <button id="cancel-run" type="button" class="rounded-sm border border-[var(--color-border)] px-2.5 py-1 text-xs font-bold text-slate-600 hover:border-red-300 hover:text-red-600">Stop</button>
+            </div>
+            <p id="progress-text" class="mt-1 text-[11px] text-slate-500"></p>
+          </div>
           <h3 id="results-heading" data-results-heading tabindex="-1" class="sr-only">Results</h3>
           <div id="results" class="mt-3 hidden space-y-1.5"></div>
           <p id="engine-line" class="mt-3 text-[11px] text-slate-400"></p>
@@ -367,6 +375,7 @@
   <script src="vendor/export-kit.js"></script>
   <script src="compression.js"></script>
   <script src="dr-inspect.js"></script>
+  <script src="engine.js"></script>
   <script src="app.js"></script>
   <script defer src="vendor/pdf-lib.min.js"></script>
 </body>

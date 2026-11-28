@@ -4,7 +4,7 @@ An exhaustive list of what could be built next, ranked, with the effort, the ris
 repo that owns it, and how it would be verified. Nothing here is committed work; this is
 the menu. Items marked **decision** need the owner to choose before any code is written.
 
-Version: 2.3.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.4.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 Effort: **S** ≤ half a day · **M** 1–2 days · **L** ≥ 3 days · **XL** a project of its own.
 Items marked **✅ DONE** shipped in 2.3.0 and now have an assertion in `docs/STATUS.md`.
@@ -19,9 +19,9 @@ where the current build could lose someone's file or freeze their tab.
 | ID | Enhancement | Why | Effort | Risk | Owner | Verified by |
 |---|---|---|---|---|---|---|
 | A1 | ✅ **DONE** — **Input ceilings, stated and enforced** — per file, per selection, per unpacked total (smlz states 100 MB / 300 MB / 250 MB) | today a 4 GB ZIP is attempted and the tab dies; there is no number anywhere in the UI | S | low | a2z | browser assertion: an over-limit file is refused with the limit named |
-| A2 | **Move compression into a Web Worker** | a 200 MB ZIP blocks the main thread; the page appears hung; `Worker` is available (probed) | M | medium — needs a transferable-buffer path and a message protocol | a2z | browser assertion: the UI paints a progress frame while compressing; no jank metric |
-| A3 | **Progress per file, with a total** | the status line says "Processing 3 of 9" but not how far through that file | S | low | a2z | browser assertion: a progress element reaches 100% |
-| A4 | **Cancellation** | with workers (A2) this is a `terminate()`; without them it is a flag between files | S | low | a2z | browser assertion: cancel mid-batch leaves no partial output listed |
+| A2 | ✅ **DONE** — **Move compression into a Web Worker** | a 200 MB ZIP blocks the main thread; the page appears hung; `Worker` is available (probed) | M | medium — needs a transferable-buffer path and a message protocol | a2z | browser assertion: the UI paints a progress frame while compressing; no jank metric |
+| A3 | ✅ **DONE** — **Progress per file, with a total** | the status line says "Processing 3 of 9" but not how far through that file | S | low | a2z | browser assertion: a progress element reaches 100% |
+| A4 | ✅ **DONE** — **Cancellation** | with workers (A2) this is a `terminate()`; without them it is a flag between files | S | low | a2z | browser assertion: cancel mid-batch leaves no partial output listed |
 | A5 | ✅ **DONE** — **Zip-slip and containment tests** | `unzip()` strips leading slashes and `..`; that is asserted only indirectly | S | low | a2z | `test-node.js`: `../../etc/passwd` becomes a contained name |
 | A6 | **Zip64 for > 4 GB archives** | fflate writes Zip64 when needed, but nothing tests it and A1 may make it moot | M | medium | a2z | `test-node.js`: an archive with a forced Zip64 record round-trips |
 | A7 | ✅ **DONE** — **Deterministic output** — a "reproducible archive" toggle that fixes timestamps and ordering | two runs over the same files produce different bytes today; that breaks hashing and diffing | S | low | a2z | `test-node.js`: two builds of the same input are byte-identical |
@@ -40,9 +40,9 @@ where the current build could lose someone's file or freeze their tab.
 | B4 | **Mode histogram** — a small bar chart of blocks per backend | a 225-block archive's mode table is unreadable as a list; the distribution is the story | S | low | a2z | visual check; counts asserted |
 | B5 | **Sort and filter the block table** by offset, size, ratio, mode | same reason | S | low | a2z | browser assertion: sorting changes row order |
 | B6 | **Diff two `.dr` files** — block tables side by side | answers "what changed between these two archives" with no decoding | M | low | a2z | fixture pair with one edited block; the diff names it |
-| B7 | **Layer 0 explainer** — what each transform means for the user's own file | `gzip inflation` and `CD sector ECC` are opaque; the report already names them but does not explain them | S | low | a2z | copy review; each chip links to its entry |
+| B7 | ✅ **DONE** — **Layer 0 explainer** — what each transform means for the user's own file | `gzip inflation` and `CD sector ECC` are opaque; the report already names them but does not explain them | S | low | a2z | copy review; each chip links to its entry |
 | B8 | **Best-effort header for v7 and earlier** — version, sizes, block count, and an explicit "the rest cannot be read" | a v7 file is refused outright today; showing what *is* certain helps the user decide to upgrade | M | **high — this is a boundary question**: the family rule is that a reader must not guess | decision | `docs/ZIPTASTIC.md` § a v7 stream |
-| B9 | **Cross-check against `ziptastic` in CI** — run the release binary on a fixture and compare its `info` output with the reader's report | turns "follows the spec" into "agrees with the implementation" | L | medium | ziptastic + a2z | CI job diffing two JSON reports |
+| B9 | ✅ **DONE** — **Cross-check against `ziptastic` in CI** — run the release binary on a fixture and compare its `info` output with the reader's report | turns "follows the spec" into "agrees with the implementation" | L | medium | ziptastic + a2z | CI job diffing two JSON reports |
 
 ---
 
@@ -57,7 +57,7 @@ where the current build could lose someone's file or freeze their tab.
 | C5 | **Reversible text canonicalisation before compression** — lexora's idea, applied to `.txt` / `.csv` / `.json` | normalising line endings and trailing space is worth a few percent on text, and lexora proves byte-exact recovery is possible | L | **high** — a lossy "canonicaliser" corrupts files; only ship with a recovery sidecar | lexora + a2z | `test-node.js`: decode(encode(x)) == x over a corpus of awkward inputs |
 | C6 | **PDF page operations** — merge, split, rotate, number | `pdf-lib` already does it; `offline-pdf-toolkit` already ships it | M | low | **boundary decision** — kosh and offline-pdf-toolkit both claim this ground | none until the owner picks the repo |
 | C7 | **Parallel per-file compression** with a worker pool | a batch of 40 images is serial today | M | medium | a2z | timing table in `docs/STATUS.md` |
-| C8 | **gzip header completeness** — original filename and mtime inside the header | some tools display the stored name; check whether fflate writes it and fix if not | S | low | a2z | `test-node.js`: gunzip reads back the name |
+| C8 | ✅ **DONE** — **gzip header completeness** — original filename and mtime inside the header | some tools display the stored name; check whether fflate writes it and fix if not | S | low | a2z | `test-node.js`: gunzip reads back the name |
 | C9 | **TAR read/write** | **not planned for a2z** — `smlz` owns archives; adding it here would breach the no-convergence rule | — | — | smlz | — |
 
 ---
@@ -72,7 +72,7 @@ where the current build could lose someone's file or freeze their tab.
 | D4 | **Live progress announcements** via `aria-live="polite"` | `role="status"` exists but only for the final line | S | low | a2z | browser assertion |
 | D5 | **Mobile table fallback** — stacked cards under 640 px | a 7-column table on a phone is a scrollbar | S | low | a2z | screenshot at 380 px |
 | D6 | **Queue persistence across reload** — opt-in, IndexedDB | a reload loses the queue; the privacy policy says nothing persists, so this changes the policy | M | medium | decision | `PRIVACY.md` updated in the same commit |
-| D7 | **Report as Markdown** — one click, pasteable into an issue | "Copy report" is plain text with an ad-hoc layout | S | low | a2z | assertion on the first lines of the copied text |
+| D7 | ✅ **DONE** — **Report as Markdown** — one click, pasteable into an issue | "Copy report" is plain text with an ad-hoc layout | S | low | a2z | assertion on the first lines of the copied text |
 | D8 | **Landing page** at `docs/index.html` | every other member has one; a2z's root *is* the app, so a landing page may be duplication | M | low | decision | `PAGES.json` updated if it is built |
 | D9 | **Dark theme** | **not planned** — the fleet has no dark mode, and a second palette doubles the review surface | — | — | — | — |
 
@@ -89,7 +89,7 @@ where the current build could lose someone's file or freeze their tab.
 | E5 | **Performance budget in CI** | first paint and total bytes are unmeasured; the page ships 700 KB of pdf-lib | M | low | a2z | budget asserted: page ≤ 800 KB excluding pdf-lib, pdf-lib lazy |
 | E6 | **Dependabot for the vendored files** | `vendor/` is hand-pinned; fflate and pdf-lib will age silently | S | low | a2z | a bot PR appears; `NOTICE.md` version bumped |
 | E7 | **`docs/` index** | `docs/` now holds five documents and nothing indexes them | S | low | a2z | README links each one |
-| E8 | **A `ziptastic` release-binary fixture workflow** | the same job that would give A8 and B9 their fixture | M | medium | ziptastic + a2z | workflow run downloads the Linux binary and writes a fixture |
+| E8 | ✅ **DONE** — **A `ziptastic` release-binary fixture workflow** | the same job that would give A8 and B9 their fixture | M | medium | ziptastic + a2z | workflow run downloads the Linux binary and writes a fixture |
 
 ---
 
@@ -117,8 +117,8 @@ Recorded so they are not re-proposed as new.
 | 1 | E1, ~~E2~~, ~~E3~~ | E2 and E3 done; E1 is one click in Settings → Pages |
 | 2 | ~~A1~~, ~~A5~~, ~~A7~~, ~~D2~~, ~~D3~~, D4 | done except D4, which `role="status"` already covers for the final line |
 | 3 | ~~A8~~, B9, E8 | A8 done and it found three bugs; B9 and E8 remain |
-| 4 | A2, A3, A4, C7 | the tab stops freezing on real files |
-| 5 | D1, D5, D7, B1, B3, B4, B5, B6, B7 | reach and depth on the report |
+| 4 | ~~A2~~, ~~A3~~, ~~A4~~, C7 | done — one worker; a pool is the remaining half of C7 |
+| 5 | D1, D5, ~~D7~~, B1, B3, B4, B5, B6, ~~B7~~ | reach and depth on the report |
 | 6 | C2, C3, C4, C8 | measured improvements to the compression bench |
 | 7 | C1, C5, C6, D6, D8, B8 | each needs a decision before code: a new engine, a recovery format, a repo boundary, a privacy change, a page, a format rule |
 

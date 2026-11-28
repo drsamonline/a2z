@@ -3,6 +3,38 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.4.0 — 2026-11-29
+
+The engine moved off the main thread, and the reader was checked against the engine's own
+`info` output — 60 fields, no disagreement.
+
+**The worker (A2/A3/A4).** `worker.js` runs `compression.js` in a worker; `engine.js` is
+the main-thread client: one job at a time, progress per entry, and a cancel that rejects
+rather than resolving. A 200 MB archive no longer freezes the tab. The UI gained a
+`<progress>` bar, a Stop button, and a line saying where the work happens. Where a worker
+cannot be created — `file://` origins refuse — the app falls back to the main thread, which
+is what it did before; a slower fallback beats a page that does not work.
+
+Byte-for-byte parity is asserted: the same entries and level through the worker and on the
+main thread produce identical archives.
+
+**Cross-check against the engine (B9/E8).** `scripts/cross-check.js` runs
+`ziptastic info` on each fixture and compares every field both sides can report — version,
+sizes, CRC-32, block count, block access, layer bytes, and each block's offset, sizes and
+backend name. **60 fields agree, 0 disagree.** It runs as its own CI job, which downloads
+the v1.4.5 release binary first.
+
+**gzip headers (C8).** A `.gz` now carries the original file name (`FNAME`) and mtime, so
+the file is not anonymous to the tools that read it. Asserted by reading the header back.
+
+**Report as Markdown (D7).** One button, a table, pasteable into an issue.
+
+**Layer 0 chips explain themselves (B7).** Each transform chip carries the sentence from
+the format table as its tooltip.
+
+166 assertions: 122 in `test-node.js`, 44 in `browser-check.js`, plus 60 cross-checked
+fields against the engine.
+
 ## 2.3.0 — 2026-11-29
 
 Tested against the engine's own output for the first time — and it found three bugs in

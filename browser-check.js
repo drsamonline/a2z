@@ -207,6 +207,12 @@ async function main() {
   ok('the layer 0 transform is shown', /CSV\/TSV numeric columns/.test(report), report.slice(0, 400));
   ok('block access is reported', /block access/.test(report) && /archive mode/.test(report), report.slice(0, 400));
   ok('the block table is labelled for a screen reader', (await page.$eval('#dr-report table caption', el => el.textContent)).includes('Block table'));
+  const markdown = await page.evaluate(() => {
+    const report = window.__lastDrReport;
+    return report ? drMarkdownReport(report, 'assets.dr') : null;
+  });
+  ok('the Markdown report starts with a heading', markdown !== null && markdown.startsWith('# a2z'), (markdown || '').slice(0, 40));
+  ok('the Markdown report carries the block table', /\| # \| offset \| backend \|/.test(markdown || ''));
   ok('the stream flag is shown', /max ratio/.test(report));
   ok('the block table has a row per block', (await page.$$eval('#dr-report .dr-table tbody tr', rows => rows.length)) === 3);
   ok('every integrity check passes', (await page.$$eval('#dr-report .dr-check', els => els.filter(e => /✕/.test(e.textContent)).length)) === 0);
@@ -218,6 +224,62 @@ async function main() {
   await (await page.$('#dr-input')).uploadFile(notDr);
   await page.waitForFunction(() => /Not readable as CHCE/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
   ok('a non-CHCE file is refused with a reason', true);
+
+  /* ---- A2/A3/A4: the worker, progress and cancellation -------------------- */
+  console.log('\nthe worker thread');
+  const engineInfo = await page.evaluate(() => ({ available: Engine.available(), describe: Engine.describe() }));
+  ok('a worker can be created on this origin', engineInfo.available === true, engineInfo.describe);
+
+  const parity = await page.evaluate(async () => {
+    const entries = [
+      { name: 'a.txt', bytes: new TextEncoder().encode('a2z '.repeat(400)), date: new Date(Date.UTC(1980, 0, 1)) },
+      { name: 'b.bin', bytes: new Uint8Array([1, 2, 3, 4, 5]), date: new Date(Date.UTC(1980, 0, 1)) }
+    ];
+    const copy = entries.map(e => ({ name: e.name, data: e.bytes.slice(), date: e.date }));
+    const inThread = await Compression.zip(copy, { level: 'maximum', smart: true });
+    const job = Engine.submit('zip', { entries: entries.map(e => ({ name: e.name, bytes: e.bytes.slice(), date: e.date })), level: 'maximum', smart: true });
+    const inWorker = await job.promise;
+    return {
+      same: inThread.length === inWorker.length && inThread.every((b, i) => b === inWorker[i]),
+      threadSize: inThread.length,
+      workerSize: inWorker.length
+    };
+  });
+  ok('the worker produces byte-identical output to the main thread', parity.same === true,
+    parity.threadSize + ' vs ' + parity.workerSize);
+
+  const progress = await page.evaluate(async () => {
+    const seen = [];
+    const entries = Array.from({ length: 6 }, (_, i) => ({
+      name: 'f' + i + '.txt',
+      bytes: new TextEncoder().encode(('entry ' + i + ' ').repeat(300)),
+      date: new Date(Date.UTC(1980, 0, 1))
+    }));
+    const job = Engine.submit('zip', { entries, level: 'balanced' }, { onProgress: p => seen.push(p) });
+    await job.promise;
+    return { count: seen.length, last: seen[seen.length - 1] };
+  });
+  ok('progress is reported per entry', progress.count >= 3, JSON.stringify(progress));
+  ok('progress ends at 100%', progress.last && progress.last.done === progress.last.total, JSON.stringify(progress.last));
+
+  const cancelled = await page.evaluate(async () => {
+    const entries = Array.from({ length: 40 }, (_, i) => ({
+      name: 'c' + i + '.txt',
+      bytes: new TextEncoder().encode('x'.repeat(2000))
+    }));
+    const job = Engine.submit('zip', { entries, level: 'maximum' });
+    job.cancel();
+    try {
+      await job.promise;
+      return 'resolved';
+    } catch (error) {
+      return error.message;
+    }
+  });
+  ok('a cancelled job rejects instead of resolving', cancelled === 'cancelled', cancelled);
+
+  ok('the progress element and Stop button exist',
+    (await page.$('#progress-bar')) !== null && (await page.$('#cancel-run')) !== null);
 
   /* ---- A1: the ceilings are stated and enforced --------------------------- */
   console.log('\nlimits');
