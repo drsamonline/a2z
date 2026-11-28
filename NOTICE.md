@@ -32,6 +32,18 @@ implement DEFLATE: it calls the platform's `CompressionStream` where that exists
 No code from ziptastic is copied into it, and no part of the engine is bundled: the
 reader parses bytes and verifies digests, and does not decode a payload.
 
+## Updating a vendored library
+
+Dependabot cannot see these — they are pinned files, not a manifest. To bump one:
+
+1. download the new build to `vendor/`, keeping the same filename;
+2. update the version in the table above;
+3. run `node test-node.js` and `node browser-check.js`;
+4. run `python3 scripts/manifest.py` (CI fails if the manifest is stale).
+
+`pdf-lib` is the one to watch: it is the largest file in the repository and the only one
+loaded on demand.
+
 ## Fonts, and the subset
 
 Only the latin subset of each family is included, as a single variable `woff2`. That is

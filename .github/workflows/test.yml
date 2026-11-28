@@ -20,6 +20,8 @@ jobs:
         run: python3 scripts/manifest.py --check
       - name: The reader survives mutated input
         run: node scripts/fuzz.js 3000
+      - name: The page is within its weight budget
+        run: node scripts/perf-budget.js
 
   cross-check:
     # B9 / E8: does the browser reader agree with the engine's own `info` output?

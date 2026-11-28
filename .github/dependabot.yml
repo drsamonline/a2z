@@ -1,0 +1,11 @@
+# Dependabot cannot see a vendored file: `vendor/fflate.min.js` is a pinned artefact, not a
+# dependency a manifest declares. So it watches what it can — the actions this repository
+# runs — and `NOTICE.md` records the versions and how to update them by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore

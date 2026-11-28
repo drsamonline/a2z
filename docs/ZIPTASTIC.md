@@ -136,6 +136,32 @@ Fourteen checks, each reported with its own verdict:
 | block sizes | the block plaintext sizes do not add up to `original_size` |
 | manifest digest | the recomputed digest differs from the stored one |
 
+## Field parity with `ziptastic info`
+
+A reader that disagrees with the CLI on what a field *is called* is a reader people
+mistrust. `scripts/cross-check.js` compares the values; this table says which label each
+value appears under, so a report and a terminal transcript can be read side by side.
+
+| `ziptastic info` label | Reader field | Report label | Notes |
+|---|---|---|---|
+| `format` | `header.version` | `format` | the CLI prints the build and the version; the reader prints `v8` |
+| `flags` | `header.flags`, `header.flagList` | `stream flags` | all eight bits named |
+| `layers` | `header.layers[0..2]`, `header.layerList` | `layer 0 transforms applied` | three bytes, decoded to names |
+| `original size` | `header.originalSize` | `after layer 0` | the size the block loop consumed |
+| `true size` | `header.trueSize` | `original size` | what the caller handed in |
+| `crc32` | `header.crc32Hex` | `crc32 of original` | CRC-32 of the pre-transform bytes |
+| `blocks` | `blocks.length` | `block table — N entries` | |
+| `block table` | `checks` (offset table, trailer) | `integrity` | the CLI reports bytes read; the reader reports each check |
+| `block access` | `header.blockAccessText` | `block access` | same sentence |
+| table `#` | `block.index` | `#` | |
+| table `offset` | `block.offset` | `offset` | counted from the `C` of `CHCE` |
+| table `csize` | `block.compressedSize` | `payload` | |
+| table `usize` | `block.uncompressedSize` | `plain` | |
+| table `mode` | `block.modeName` | `backend` | same names, from `mode_name()` |
+
+`node scripts/cross-check.js <ziptastic-binary>` asserts every row that has a value on both
+sides — 60 fields across the four fixtures, and it fails the build if one drifts.
+
 ## Modes and transforms, named
 
 The mode byte and the three Layer 0 bytes are decoded into names rather than left as hex,
