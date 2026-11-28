@@ -3,6 +3,32 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.13.0 — 2026-11-29
+
+A 517 KB download that should never have happened, and the last open decision taken the
+only way that keeps a promise.
+
+**pdf-lib was not lazy.** It was loaded with `defer`, which downloads the script on every
+visit — 517 KB, more than the entire rest of the page — while the performance notes called
+it "on demand". It is now injected only when a PDF is actually optimised. Measured: the
+first visit was 285 KB of app plus 517 KB of pdf-lib; it is now 285 KB, and the 517 KB
+arrives if and only if someone optimises a PDF. Two assertions hold that: not fetched on
+load, fetched when a PDF is optimised.
+
+**D6 — the queue can be remembered, off by default.** This was the last decision waiting on
+the owner, and the honest way to take it was not to change the default. A checkbox, off,
+labelled "Remember this queue on this device (names and sizes only)". Ticking it writes one
+`localStorage` key holding a name, a size and a last-modified stamp per file; the bytes are
+never stored, and the browser would not let the page read them back. Untick it, or press
+Clear all, and the key is removed. On the next visit the app says which files were queued
+and asks you to add them again.
+
+`PRIVACY.md` says exactly that, and the four new assertions check it: nothing stored by
+default, only names and sizes when asked, forgotten on clear, and no other key ever written.
+
+248 assertions: 168 in `test-node.js`, 80 in `browser-check.js`, 84 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.12.0 — 2026-11-29
 
 Two more fixtures, and the cross-check now covers 84 fields instead of 60.

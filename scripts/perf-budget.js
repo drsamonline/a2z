@@ -3,9 +3,9 @@
  *
  *   node scripts/perf-budget.js [--update]
  *
- * The budget is on the first paint: everything `index.html` loads synchronously. pdf-lib
- * is `defer`red and only fetched when a PDF is optimised, so it is counted separately —
- * charging it to first paint would be dishonest in the other direction.
+ * The budget is on the first paint: everything `index.html` loads. pdf-lib is injected
+ * only when a PDF is optimised — not `defer`red, which would download it on every visit —
+ * so it is counted separately. The browser suite asserts that it is not fetched at load.
  *
  * Exit 1 if the budget is exceeded. The numbers in docs/STATUS.md come from this script.
  */

@@ -3,359 +3,359 @@
   "locked": false,
   "files": {
     "index.html": {
-      "sha": "3830bcb70134700bae02bfd0aead40ef4bec9014",
+      "sha": "a6004abf4ed077e09e6dc554412c50fe0a88d360",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "theme.css": {
       "sha": "b4c423ad5be9c8defcf1f21cdac9788f6c1841ff",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "app.js": {
-      "sha": "a3ab4b64f18dd9566cf43c5bbf46403cfae8d3c2",
+      "sha": "74f606291613be7def9d1e03448a68f1a005b9df",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "compression.js": {
       "sha": "aa715ee7238768f0fb631a9cbeca9a3f9a10681f",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "dr-inspect.js": {
       "sha": "76085f27d0e4eee795f98d3efd6b5c3d905c5a39",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "engine.js": {
       "sha": "561d40be501372b62a265770a0cf50af8eab1c0b",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "worker.js": {
       "sha": "5b64759ddc42ed8540871c38ff5848385af87569",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "sw.js": {
       "sha": "654205e53ad17862d3b53c62e9b4ab5d6b2cc1b3",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "i18n.js": {
       "sha": "046664daf81397d4f2b561cb53e76cf34a64b1c6",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "styles/app.css": {
       "sha": "daf32bda787c302a577ec97dcf256e45c38104a9",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "vendor/export-kit.js": {
       "sha": "036ca02d45b864d2bba9096be7a689fce5a2cfe5",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "vendor/fflate.min.js": {
       "sha": "6b817937c0865f2411956a6934491ba35edbf5f4",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "vendor/pdf-lib.min.js": {
       "sha": "edb12c72cdaa11b608eb5967cf1531892b7f3b31",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "assets/fonts/dm-sans-var.woff2": {
       "sha": "01383d7e5c4340847b8fe4570ad0458e6582989d",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "assets/fonts/manrope-var.woff2": {
       "sha": "f3122c17df2a36e4971193cc53c1ed8dba44f22f",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "assets/icon.svg": {
       "sha": "887bed2d3fbb5e81d576c2ed1ad715f328021e87",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "README.md": {
-      "sha": "a69b540df96c7623cd2209a5887e63a9807a4491",
+      "sha": "4634fcb15cd78b858ee49c446944e1e23521f3a1",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "LICENSE": {
       "sha": "295d4f7d26d1170a1e38f43c2cb47df84c046c86",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "NOTICE.md": {
       "sha": "d63ed4300e57cb32cd8aff121649f48d351bd2ad",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "PRIVACY.md": {
-      "sha": "0458c506341d8f3cbe3f9ec352359cbdad6f31d7",
+      "sha": "22cb919ccc2238fc2056d2ffdcdd46c2cf4bf170",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "SECURITY.md": {
       "sha": "7932bf95541e17dff49b47bd1cbb7cca185ef211",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "CHANGELOG.md": {
-      "sha": "a0273d978d6489fff8e8af8ed47b34dcae1a01a7",
+      "sha": "01a08057899233c88230207d313588d50b65c681",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "VERSION": {
       "sha": "276cbf9e2858c779297bb9f73b34170302949ec4",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "PROJECT_OVERVIEW.md": {
       "sha": "736262039fc0c4644f276fdb57ee0358789b1304",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "AGENT_PROMPT.md": {
-      "sha": "5c85aa3b70599d642edc267b6f9acab943406d2f",
+      "sha": "c4cd10b2a8fe5a26c95481f2a3a471b50518c9a7",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/ZIPTASTIC.md": {
       "sha": "2e1fd65096c8e07d81cd2f1391c3e70306c7e605",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/COMPRESSION.md": {
       "sha": "05fb305a8d73d87f15aa0cf8fa9b397551dd8a72",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/STATUS.md": {
-      "sha": "86503e9474588404121a8b928fab8b72f3376c18",
+      "sha": "ed29955b94d5574fba7d5d43f7e909bfd5599ed2",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/ENHANCEMENTS.md": {
       "sha": "6b8080d917f6d021bd73f2a67a1dcde1c042b2be",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/shot.png": {
-      "sha": "5cba9715e9e7b4cb430a7d6bb4d738dcb60fb315",
+      "sha": "f76e9d152d0b9044794dfc19d46efb218045716b",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/shot-dr.png": {
       "sha": "cad18513395ee0b197f2079c83b5aae42edaf869",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/assets/badge-live.svg": {
       "sha": "3d99e9095cba898637af9e9814fcda81833edc86",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/assets/badge-build.svg": {
       "sha": "aa091febe421cc7abb7860a89dd39d3fe61b5c45",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/assets/badge-tests.svg": {
-      "sha": "5020539060b9e9021ff474fc80d8fbc8bc37261b",
+      "sha": "6eefde1fec6a7aa85a014356cd712bd745d634e3",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/assets/badge-licence.svg": {
       "sha": "aa2ba519925e991c2baea8d9de58793e240497af",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/assets/badge-offline.svg": {
       "sha": "cbd0043baffee3f9a4f899696203e596dc8943e9",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "docs/assets/badge-deps.svg": {
       "sha": "6042a548b6a4eb779ca1a8016ebf245db1d1bba3",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/build-styles.sh": {
       "sha": "50023e008c8d357086320c2bcfc3bd1e2d4498d8",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/badges.py": {
       "sha": "bdbac950a4dbb4a6bcf9de75775ea9b4e771f1f5",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/manifest.py": {
       "sha": "d7b585381291a860a0a6988af8cbc9a9a5a72431",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/shot.js": {
       "sha": "ba70d34051073cd8c1336e3ed7f26f3e86064bdf",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/cross-check.js": {
       "sha": "86dcfdbaed00b6fed5487e66af5cd972bb6a89f6",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/fuzz.js": {
       "sha": "b2df88c16137e43ea17bbc6456bd53fc54b1dd3a",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/measure-store-rule.js": {
       "sha": "722e23ec24ca359dbbb2533066109531e329c76f",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "scripts/make-fixtures.sh": {
       "sha": "c60462f028e3654fe6874ac59c05f7ab993bd501",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/README.md": {
       "sha": "f375c93f0e546d0e968123bfa86d06ab21769d05",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/note.dr": {
       "sha": "ddd93566786aa46f41b8bceef9ec36922b44356d",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/prose.dr": {
       "sha": "a6410a222f680fa312b7ec0d68cc35addf13ff9b",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/table.dr": {
       "sha": "de500fdb2a60e0d5dfa4a8e2343eac943d6ba57f",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/parallel-blocks.dr": {
       "sha": "b84f3257f1985e92b57fd20876c26f62ae1e32a6",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/max-ratio.dr": {
       "sha": "ebdb27ac240480fc1db1dd040741da72f576d45d",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tests/fixtures/png.dr": {
       "sha": "83b7a91349e56ffd0e582ecb7c530f8cb3f7411b",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "404.html": {
       "sha": "2a1a81df41f03b3eddce892bdd4d84aeea79d3d1",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "tailwind.config.js": {
       "sha": "138fe4de2e4a1fdda97bd731fc9553d6f8e71488",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "test-node.js": {
       "sha": "94bd7da24cd9cf1a92c9ce476db81f1725a4e550",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "browser-check.js": {
-      "sha": "6f22f630b59b8b959deb163deb5916990ca06953",
+      "sha": "747e3a43f4bf629d07a20be1cbecfd1bbe7d2d0f",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     ".github/workflows/test.yml": {
       "sha": "6f3dca9193ded971457144a0dddbaa726608b2ea",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     "PAGES.json": {
       "sha": "ba1e9fb610bb302ee3ca60f9f992bccc3e4a0ee5",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     },
     ".nojekyll": {
       "sha": "0519ecba6ea913e21689ec692e81e9e4973fbf73",
       "producer": "human",
       "class": "hand",
-      "at": "2026-11-28T22:22:52Z"
+      "at": "2026-11-28T22:26:29Z"
     }
   },
-  "updated": "2026-11-28T22:22:52Z"
+  "updated": "2026-11-28T22:26:29Z"
 }

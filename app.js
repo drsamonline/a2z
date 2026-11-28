@@ -30,6 +30,43 @@ let level = 'balanced';
 let reproducible = false;
 let activeJob = null;
 
+/* D6 — keeping the queue between visits is off by default. The privacy promise is that
+ * nothing persists unless you ask, so the switch is the user's and the default is off.
+ * What is stored is a name, a size and the last-modified stamp of each queued file —
+ * never the bytes, which are re-picked by the browser and cannot be read back anyway. */
+const QUEUE_KEY = 'a2z.queue.v1';
+
+function rememberQueue() {
+  const toggle = document.getElementById('remember-queue');
+  if (!toggle || !toggle.checked) return;
+  try {
+    const entries = files.map(file => ({ name: file.name, size: file.size, lastModified: file.lastModified }));
+    if (entries.length) localStorage.setItem(QUEUE_KEY, JSON.stringify(entries));
+    else localStorage.removeItem(QUEUE_KEY);
+  } catch (_) { /* a full or blocked localStorage is not an error worth showing */ }
+}
+
+function forgetQueue() {
+  try { localStorage.removeItem(QUEUE_KEY); } catch (_) { /* nothing to forget */ }
+}
+
+function restoreQueue() {
+  const toggle = document.getElementById('remember-queue');
+  let entries = [];
+  try {
+    const raw = localStorage.getItem(QUEUE_KEY);
+    if (raw) entries = JSON.parse(raw);
+  } catch (_) { entries = []; }
+  if (!Array.isArray(entries) || !entries.length) return;
+  if (toggle) toggle.checked = true;
+  const note = document.getElementById('restore-note');
+  if (note) {
+    note.textContent = 'Last visit had ' + entries.length + ' file' + (entries.length === 1 ? '' : 's') +
+      ' queued: ' + entries.map(entry => entry.name).join(', ') + '. Add them again to continue — the bytes were never stored.';
+    note.classList.remove('hidden');
+  }
+}
+
 /* A3 — progress. The worker reports per entry; the bar and the text both follow it. */
 const progressWrap = document.getElementById('progress-wrap');
 const progressBar = document.getElementById('progress-bar');
@@ -130,6 +167,7 @@ function addFiles(list) {
   }
   resetResults();
   renderFiles();
+  rememberQueue();
   if (refused.length) setStatus(refused.join('. ') + '. Nothing was added for those files.', 'error');
 }
 
@@ -185,7 +223,17 @@ clearButton.addEventListener('click', () => {
   files = [];
   resetResults();
   renderFiles();
+  forgetQueue();
 });
+
+const rememberToggle = document.getElementById('remember-queue');
+if (rememberToggle) {
+  rememberToggle.addEventListener('change', () => {
+    if (rememberToggle.checked) rememberQueue();
+    else forgetQueue();
+  });
+}
+restoreQueue();
 
 document.querySelectorAll('.tool-pick').forEach(button => button.addEventListener('click', () => {
   actionSelect.value = button.dataset.tool;
@@ -457,16 +505,28 @@ async function transcodeAudio(file) {
   }
 }
 
+/* pdf-lib is 517 KB — more than everything else on the page put together. It is fetched
+ * when a PDF is actually optimised, not on the way in. `defer` would have downloaded it on
+ * every visit and called that lazy, which is why this injects the tag instead. */
+let pdfLibLoading = null;
+
 function waitForPdfLib() {
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
-  return new Promise((resolve, reject) => {
-    const deadline = Date.now() + 10000;
-    (function poll() {
-      if (window.PDFLib) return resolve(window.PDFLib);
-      if (Date.now() > deadline) return reject(new Error('PDF support could not be loaded. Reload the page, or choose ZIP to preserve the original.'));
-      setTimeout(poll, 120);
-    })();
+  if (pdfLibLoading) return pdfLibLoading;
+  pdfLibLoading = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'vendor/pdf-lib.min.js';
+    script.async = true;
+    script.onload = () => window.PDFLib ?
+      resolve(window.PDFLib) :
+      reject(new Error('pdf-lib loaded but did not register. Try ZIP to preserve the original.'));
+    script.onerror = () => {
+      pdfLibLoading = null;
+      reject(new Error('PDF support could not be loaded. Check that vendor/pdf-lib.min.js is present, or choose ZIP to preserve the original.'));
+    };
+    document.head.appendChild(script);
   });
+  return pdfLibLoading;
 }
 
 async function optimizePdf(file) {
@@ -1220,7 +1280,7 @@ I18n.setLang(I18n.detect());
 applyLanguage();
 
 if (engineLine) {
-  engineLine.textContent = 'Compression engine: ' + Compression.describe() + ' · PDF: pdf-lib · every library vendored, no network requests.';
+  engineLine.textContent = 'Compression engine: ' + Compression.describe() + ' · PDF: pdf-lib, loaded only when a PDF is optimised · every library vendored, no network requests.';
 }
 
 if (AUTHOR_NAME && AUTHOR_NAME !== 'Your Name') {

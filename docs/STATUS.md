@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.12.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.13.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -62,6 +62,8 @@ Version: 2.12.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 47 | **Service worker**: a first visit is enough to reload offline | `sw.js` | browser suite: *the page reloads with the network off* |
 | 48 | The cache holds the app's bytes and nothing of the user's | `sw.js`, `PRIVACY.md` | `PRIVACY.md` § *What is stored on your device* |
 | 49 | A v7 stream's header is read and shown; the table is not invented | `dr-inspect.js`, `app.js` | `test-node.js`: *its header is still read*; browser: *the v7 header values are still shown* |
+| 50 | **pdf-lib is fetched only when a PDF is optimised** | `app.js` `waitForPdfLib()` | browser suite: *pdf-lib is not fetched on load* |
+| 51 | Queue memory is opt-in and stores names, not bytes | `app.js`, `PRIVACY.md` | browser suite: 4 assertions |
 
 ### 1.2 Offline
 
@@ -125,10 +127,10 @@ Version: 2.12.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 168 | `node test-node.js` |
-| Headless Chromium | 74 | `node browser-check.js` |
+| Headless Chromium | 80 | `node browser-check.js` |
 | Cross-check vs engine | 84 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **242** | plus 84 fields and 3,000 mutations |
+| **Total assertions** | **248** | plus 84 fields and 3,000 mutations |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.

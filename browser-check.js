@@ -121,9 +121,11 @@ async function main() {
   const port = server.address().port;
   const ORIGIN = 'http://localhost:' + port + '/';
 
+  const requested = [];
   page.on('request', request => {
     const url = new URL(request.url());
     if (url.origin !== ORIGIN.replace(/\/$/, '')) failedRequests.push(request.url());
+    requested.push(decodeURIComponent(url.pathname));
   });
 
   await page.goto(ORIGIN, { waitUntil: 'load' });
@@ -157,6 +159,9 @@ async function main() {
     return !/^https?:/.test(value);
   }));
   ok('nothing loads from a CDN', noCdn === true);
+  // pdf-lib is 517 KB — bigger than the rest of the page put together. It must not be on
+  // the way in: `defer` would have downloaded it on every visit and called that lazy.
+  ok('pdf-lib is not fetched on load', !requested.some(path => path.includes('pdf-lib')), requested.filter(p => p.includes('pdf')).join(', '));
 
   /* ---- gzip one file through the real UI ---------------------------------- */
   console.log('\nworkspace — compress to gzip');
@@ -319,6 +324,8 @@ async function main() {
   await page.waitForFunction(() => document.querySelectorAll('#results .save-one, #results .bg-red-50').length > 0, { timeout: 20000 });
   const pdfResult = await page.$eval('#results', el => el.textContent);
   ok('the PDF path produces a result or a stated reason', /minimal\.pdf|pdf/.test(pdfResult), pdfResult.slice(0, 120));
+  ok('pdf-lib is fetched when a PDF is optimised', requested.some(path => path.includes('pdf-lib')),
+    requested.filter(p => p.includes('pdf')).join(', '));
   fs.unlinkSync(pdfPath);
 
   /* ---- O8: the audio path, with a real decodable file --------------------- */
@@ -589,6 +596,35 @@ async function main() {
   ok('the v7 header values are still shown', /1,000 B/.test(legacyText) && /04030201/.test(legacyText), legacyText.slice(0, 200));
   ok('no block table is invented', (await page.$$('#dr-report table.dr-table')).length === 0);
   fs.unlinkSync(v7Path);
+
+  /* ---- D6: the queue is remembered only if asked -------------------------- */
+  console.log('\nremembering the queue');
+  const beforeToggle = await page.evaluate(() => localStorage.getItem('a2z.queue.v1'));
+  ok('nothing is stored by default', beforeToggle === null, String(beforeToggle));
+
+  const remembered = await page.evaluate(async () => {
+    const toggle = document.getElementById('remember-queue');
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event('change'));
+    const file = new File(['a2z'], 'remembered.txt', { type: 'text/plain' });
+    addFiles([file]);
+    return localStorage.getItem('a2z.queue.v1');
+  });
+  ok('ticking the box stores names and sizes only', /remembered\.txt/.test(remembered) && !/a2z/.test(remembered.replace('remembered.txt', '')), String(remembered));
+
+  const cleared = await page.evaluate(() => {
+    document.querySelector('#clear-files').click();
+    return localStorage.getItem('a2z.queue.v1');
+  });
+  ok('clearing the queue forgets it', cleared === null, String(cleared));
+
+  const bytesNotStored = await page.evaluate(() => {
+    const toggle = document.getElementById('remember-queue');
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('change'));
+    return Object.keys(localStorage);
+  });
+  ok('the storage key is the only thing this page ever writes', bytesNotStored.every(key => key === 'a2z.queue.v1'), bytesNotStored.join(', '));
 
   /* ---- the fleet nav ------------------------------------------------------ */
   console.log('\nthe CHCE fleet nav');

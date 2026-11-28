@@ -21,9 +21,15 @@ This is not a policy statement that needs to be taken on trust: the page loads e
 
 Two things, and neither is about you.
 
-**Your files: nothing.** A file you add stays in memory for as long as the tab is open.
-Closing or reloading the page discards the queue and every result. There is no
-`localStorage`, no IndexedDB and no cookie.
+**Your files: nothing — unless you ask.** A file you add stays in memory for as long as
+the tab is open. Closing or reloading the page discards the queue and every result. There
+is no IndexedDB and no cookie.
+
+There is one `localStorage` key, `a2z.queue.v1`, and it is written **only if you tick
+"Remember this queue on this device"**, which is off by default. What it holds is a name, a
+size and a last-modified stamp per queued file — the bytes are never stored, and the
+browser will not let this page read them back anyway. Untick it, or press "Clear all", and
+the key is removed.
 
 **The app itself: a cache.** A service worker keeps a copy of this page's own files —
 the HTML, the stylesheet, the scripts, the two fonts, the icons — so that a reload works
