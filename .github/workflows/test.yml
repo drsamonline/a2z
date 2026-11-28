@@ -30,3 +30,10 @@ jobs:
           npx puppeteer browsers install chrome-headless-shell
       - name: Drive the page in headless Chromium
         run: node browser-check.js
+      - name: Badges are not stale
+        run: |
+          python3 scripts/badges.py
+          git diff --exit-code docs/assets/ || {
+            echo "docs/assets/badge-*.svg do not match the counts. Commit the regenerated badges." >&2
+            exit 1
+          }

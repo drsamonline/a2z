@@ -3,6 +3,47 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.1.0 — 2026-11-29
+
+a2z joins the CHCE family, and its docs say where its boundary is.
+
+**The family.** `PROJECT_OVERVIEW.md` is now the shared family document, byte for byte
+the same as in `ziptastic`, `heavenzip` and `HCS`. The three copies had drifted into a
+file that began mid-sentence — sections 1 to 4, including the roles table and the
+boundaries, were missing — so the document was rebuilt: what CHCE is, the five repos at a
+glance, how the pieces fit, and what each repo may and may not do. a2z's boundary is
+written down in the same terms as the engines': it reads a CHCE stream and compresses
+ordinary files, it does not implement a backend, does not write a `.dr`, and does not
+decode a payload and call that verification.
+
+**`AGENT_PROMPT.md`.** The family's build plan convention, written for this repo: mission,
+hard constraints, directory layout, phases 0–5 with the exit test each one passed, and
+phases 6–8 as the work that has not started. Phase 8 is explicitly conditional: payload
+verification only if a WebAssembly build of `ziptastic` ever ships.
+
+**Badges are generated, not typed.** `scripts/badges.py` writes the six badges in
+`docs/assets/` from the things they claim — the test counts come from running both
+suites, the licence from reading `LICENSE`, the dependency count from parsing what the
+page actually fetches. It counts `<script src>`, `<link href>`, `<img src>`, `url()` and
+`@import`, and deliberately **not** `<a href>`: a link a person may follow is not a
+request the page makes. That distinction is what makes the deps badge read `0 CDN`
+instead of `3`.
+
+**Screenshots are of the running page.** `scripts/shot.js` drives the real app over
+`http://localhost/` with request interception, uploads a real CHCE stream, and captures
+`docs/shot.png` and `docs/shot-dr.png`. There is no mock-up of a page that does not work.
+
+**Licence, recorded as an exception.** `PROJECT_OVERVIEW.md` §6 recommends MIT for
+`ziptastic`, `heavenzip` and `compfactory`, and names a2z as the one deliberate exception:
+it links nothing from the family and nothing GPL — MIT and OFL only — so the
+compatibility rule that forces MIT on the engines does not reach it, and the end-user
+surface is deliberately noncommercial while the format and the engines stay free.
+
+**README** now opens with the family, carries the role table and the flow diagram, links
+`PROJECT_OVERVIEW.md` and `AGENT_PROMPT.md`, and has a phase table.
+
+91 assertions: 64 in `test-node.js`, 27 in `browser-check.js`.
+
 ## 2.0.0 — 2026-11-29
 
 The compression function is now a compression function, and the app reads ziptastic's

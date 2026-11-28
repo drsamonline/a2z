@@ -3,3 +3,4 @@ package.json
 package-lock.json
 .check-fixtures/
 *.log
+.shot-fixture/
