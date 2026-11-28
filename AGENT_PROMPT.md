@@ -115,7 +115,7 @@ phase table in `README.md` after every phase, and commit as
 ## 6. Verification
 
 ```bash
-node test-node.js        # 147 assertions — the reader, the engine, byte arithmetic
+node test-node.js        # 168 assertions — the reader, the engine, byte arithmetic
 node browser-check.js    # 74 assertions — the page, driven in headless Chromium
 ```
 

@@ -31,6 +31,7 @@ TRACKED = [
     "scripts/make-fixtures.sh",
     "tests/fixtures/README.md", "tests/fixtures/note.dr", "tests/fixtures/prose.dr",
     "tests/fixtures/table.dr", "tests/fixtures/parallel-blocks.dr",
+    "tests/fixtures/max-ratio.dr", "tests/fixtures/png.dr",
     "404.html", "tailwind.config.js", "test-node.js", "browser-check.js",
     ".github/workflows/test.yml", "PAGES.json", ".nojekyll",
 ]

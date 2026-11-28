@@ -285,7 +285,9 @@ async function main() {
     { file: 'note.dr', blocks: 1, modes: ['RAW'], access: 'archive', crc: 'ac1f6c13' },
     { file: 'prose.dr', blocks: 1, modes: ['PPMD'], access: 'archive', crc: 'bc086722' },
     { file: 'table.dr', blocks: 1, modes: ['LZMA2_FALLBACK'], access: 'archive', crc: 'ad746d0c' },
-    { file: 'parallel-blocks.dr', blocks: 4, modes: ['PPMD', 'PPMD', 'PPMD', 'PPMD'], access: 'independent', crc: 'c4ea4abd' }
+    { file: 'parallel-blocks.dr', blocks: 4, modes: ['PPMD', 'PPMD', 'PPMD', 'PPMD'], access: 'independent', crc: 'c4ea4abd' },
+    { file: 'max-ratio.dr', blocks: 1, modes: ['PPMD'], access: 'archive', crc: 'bc086722' },
+    { file: 'png.dr', blocks: 1, modes: ['RANS_CTX'], access: 'archive', crc: '6b43ec78' }
   ];
 
   for (const expected of expectations) {
@@ -310,6 +312,17 @@ async function main() {
   ok('a --parallel stream is not reported as failing', parallel.ok);
   ok('the parallel flag is named', parallel.header.flagList.some(f => f.name === 'parallel'), JSON.stringify(parallel.header.flagList));
   ok('block access matches ziptastic info', parallel.header.blockAccessText === 'each block decodes on its own (--parallel)');
+
+  // Two flags at once: --max-ratio also turns on the coarse index, so the byte is 0x03.
+  const maxRatio = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'max-ratio.dr'))));
+  equal('a --max-ratio stream carries both flags', maxRatio.header.flags, 0x03);
+  equal('both flags are named', maxRatio.header.flagList.map(f => f.name).join(', '), 'coarse index, max ratio');
+  ok('a stream with two flags is not reported as failing', maxRatio.ok);
+
+  // An image: the engine picks a backend, and the reader has to name the one it picked.
+  const png = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'png.dr'))));
+  equal('an image block names its backend', png.blocks[0].modeName, 'RANS_CTX');
+  ok('the image archive verifies', (await DrInspect.verify(png, webSha)).ok);
 
   // Layer 0 is not one-directional: the CSV numeric transform shrinks its input.
   const numeric = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'table.dr'))));

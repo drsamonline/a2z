@@ -8,6 +8,8 @@ Four `.dr` files, written by **ziptastic 1.4.5** — not by this repository.
 | `prose.dr` | 8,670 | one PPMd block; the common text case |
 | `table.dr` | 8,461 | **Layer 0 numeric transform**: the CSV shrink case, where `original_size` (34,467) is *smaller* than `true_size` (57,473) |
 | `parallel-blocks.dr` | 13,681 | **`--parallel`**: flag `0x10`, four self-contained PPMd blocks, `-b 64` |
+| `max-ratio.dr` | 8,670 | **two flags at once** — `--max-ratio` also turns on the coarse index, so the byte is `0x03` |
+| `png.dr` | 854 | a real PNG: the engine chose `RANS_CTX`, and the reader has to name it |
 
 ## Why they exist
 
@@ -18,6 +20,8 @@ streams could not:
 
 1. the flag byte was read as three bits with five "reserved", so every `--parallel`
    archive — flag `0x10` — was reported as **failing**. All eight bits are allocated.
+   `max-ratio.dr` and `parallel-blocks.dr` both exercise that: one sets two flags, the
+   other sets the one that used to be called reserved.
 2. `Layer 0` was assumed to expand. The CSV numeric transform *shrinks* its input, so
    `table.dr` was reported as failing when it was doing exactly what it meant to.
 3. the manifest digest was only checked when every other check had already passed — so

@@ -36,6 +36,21 @@ with open(os.path.join(work,'table.csv'),'w',newline='') as f:
 random.seed(23)
 words = ['alpha','beta','gamma','delta','epsilon','zeta']
 open(os.path.join(work,'multi.txt'),'w').write(' '.join(random.choice(words) for _ in range(40000)))
+
+# A real PNG, so the fixture set includes an image the engine can choose a backend for.
+import struct, zlib
+w = h = 200
+raw = b''
+for y in range(h):
+    raw += b'\x00' + bytes([(x * 255) // w for x in range(w) for _ in range(3)])
+def chunk(tag, data):
+    body = tag + data
+    return struct.pack('>I', len(data)) + body + struct.pack('>I', zlib.crc32(body) & 0xffffffff)
+png = (b'\x89PNG\r\n\x1a\n'
+       + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+       + chunk(b'IDAT', zlib.compress(raw, 9))
+       + chunk(b'IEND', b''))
+open(os.path.join(work, 'gradient.png'), 'wb').write(png)
 PY
 
 mkdir -p tests/fixtures
@@ -44,6 +59,10 @@ mkdir -p tests/fixtures
 "$ZT" c "$WORK/table.csv"   -o tests/fixtures/table.dr --force
 # -b 64 keeps the multi-block case small; --parallel sets kFlagParallel.
 "$ZT" c "$WORK/multi.txt" --parallel -b 64 -o tests/fixtures/parallel-blocks.dr --force
+# --max-ratio sets kFlagMaxRatio and kFlagCoarse: two flags at once.
+"$ZT" c "$WORK/prose.txt" --max-ratio -o tests/fixtures/max-ratio.dr --force
+# A real image, for a backend choice the reader has to name.
+"$ZT" c "$WORK/gradient.png" -o tests/fixtures/png.dr --force
 
 for f in tests/fixtures/*.dr; do
   printf '%-40s %s bytes\n' "$f" "$(wc -c < "$f")"

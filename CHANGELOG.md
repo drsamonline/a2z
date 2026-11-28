@@ -3,6 +3,31 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.12.0 — 2026-11-29
+
+Two more fixtures, and the cross-check now covers 84 fields instead of 60.
+
+**`max-ratio.dr`** — `--max-ratio` also turns on the coarse index, so the flag byte is
+`0x03`: **two flags at once**, which the old reader would have called one flag and two
+reserved bits. The assertion checks the byte, both names, and that the stream is not
+reported as failing.
+
+**`png.dr`** — a real 200×200 PNG, so the engine chooses a backend for an image rather
+than for prose. It chose `RANS_CTX`; the reader names it and verifies the manifest.
+
+**The cross-check grew with them.** `scripts/cross-check.js` compares every field both
+sides report, and now runs over six fixtures: **84 fields agree, 0 disagree** (was 60 over
+four).
+
+**A finding worth recording: Layer 0 did not fire.** The nested-ZIP and PNG inputs were
+built to trigger the container transforms and the 1.4.5 release did not apply them — the
+ZIP came back `RAW` at a 0% ratio. That is the engine declining, not a reader problem, and
+`docs/STATUS.md` records that only the CSV numeric transform has been observed in a real
+stream so far. Guessing at a transform that never fired would have been the worse outcome.
+
+235 assertions: 168 in `test-node.js`, 74 in `browser-check.js`, 84 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.11.0 — 2026-11-29
 
 The last untested path has a test, and the plan is complete.

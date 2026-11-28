@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.11.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.12.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -107,8 +107,10 @@ Version: 2.11.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 43 | A `--parallel` stream (flag `0x10`) is accepted, not failed | `test-node.js`: *a `--parallel` stream is not reported as failing* |
 | 44 | A shrinking Layer 0 is reported as a fact | `test-node.js`: *a shrinking Layer 0 is reported as a fact, not a failure* |
 | 45 | The manifest is checked even when another check failed | `test-node.js`: *and it catches the edit* |
-| 46 | **60 fields cross-checked against `ziptastic info`**, no disagreement | `scripts/cross-check.js`, CI job | `node scripts/cross-check.js <binary>` |
+| 46 | **84 fields cross-checked against `ziptastic info`** over six fixtures, no disagreement | `scripts/cross-check.js`, CI job | `node scripts/cross-check.js <binary>` |
+| 46b | Six engine fixtures, including a two-flag stream and a real PNG | `tests/fixtures/` | `test-node.js`: 44 fixture assertions |
 | 47 | **Fuzzed**: 3,000 mutations, no throw, no false verification | `scripts/fuzz.js`, CI step | `node scripts/fuzz.js 3000` |
+| 48 | Only the CSV numeric Layer 0 transform has been observed in a real stream | `tests/fixtures/` | nested-ZIP and PNG inputs came back `RAW`, 0% ratio |
 
 ### 1.4c Three bugs the engine's own output found
 
@@ -122,11 +124,11 @@ Version: 2.11.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 147 | `node test-node.js` |
+| Node | 168 | `node test-node.js` |
 | Headless Chromium | 74 | `node browser-check.js` |
-| Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
+| Cross-check vs engine | 84 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **221** | plus 60 fields and 3,000 mutations |
+| **Total assertions** | **242** | plus 84 fields and 3,000 mutations |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
