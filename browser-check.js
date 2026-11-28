@@ -541,6 +541,23 @@ async function main() {
   await page.setOfflineMode(false);
   await page.goto(ORIGIN, { waitUntil: 'load' });
 
+  /* ---- B8: a v7 stream is refused, but its header is read ------------------ */
+  console.log('\nv7');
+  const v7Path = path.join(fixtures, 'legacy.dr');
+  const v7Head = Buffer.concat([
+    Buffer.from('CHCE'), Buffer.from([7, 0, 0, 0, 0]),
+    Buffer.from([0xE8, 0x07]), Buffer.from([0xE8, 0x07]), Buffer.from([0x02]),
+    Buffer.from([0x01, 0x02, 0x03, 0x04])
+  ]);
+  fs.writeFileSync(v7Path, v7Head);
+  await (await page.$('#dr-input')).uploadFile(v7Path);
+  await page.waitForFunction(() => /header readable|CHCE v7/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  const legacyText = await page.$eval('#dr-report', el => el.textContent);
+  ok('a v7 stream is refused with its version named', /CHCE v7/.test(legacyText), legacyText.slice(0, 120));
+  ok('the v7 header values are still shown', /1,000 B/.test(legacyText) && /04030201/.test(legacyText), legacyText.slice(0, 200));
+  ok('no block table is invented', (await page.$$('#dr-report table.dr-table')).length === 0);
+  fs.unlinkSync(v7Path);
+
   /* ---- the fleet nav ------------------------------------------------------ */
   console.log('\nthe CHCE fleet nav');
   const navLinks = await page.$$eval('.fleetnav a', els => els.map(el => el.getAttribute('href') || ''));

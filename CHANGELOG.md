@@ -3,6 +3,29 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.10.0 — 2026-11-29
+
+A v7 archive is still refused — but its header is read rather than ignored, and four of the
+six open decisions are now decided.
+
+**B8 — the legacy header.** The CHCE header is byte-identical to v8 up to the trailer, so a
+v7 stream's sizes, block count, CRC-32 and flags can be *read*, not guessed. The block table
+cannot be located without an offset table that v7 does not have, so nothing is invented: the
+report shows the header values and says which table is missing, and the browser shows it as
+an amber "header readable, table not" card rather than a red refusal. ziptastic refuses v7
+for the same reason, and the message says so.
+
+**Four decisions, written down.** `docs/ENHANCEMENTS.md` now has a *Decisions taken* table:
+B8 done; no landing page (the app is the page); no Brotli/Zstandard WASM for now (first paint
+is 282 KB of a 320 KB budget, and a second engine is not a silent addition); no text
+canonicalisation (a lossy canonicaliser corrupts files, and byte-exact recovery needs its own
+corpus); PDF page operations stay in `kosh` and `offline-pdf-toolkit`, because the
+no-convergence rule in `PROJECT_OVERVIEW.md` §4 exists for exactly this. Queue persistence is
+still open: it changes what `PRIVACY.md` promises, which is the owner's call.
+
+218 assertions: 147 in `test-node.js`, 71 in `browser-check.js`, 60 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.9.0 — 2026-11-29
 
 Phase 7: a first visit is enough to run offline — and the test harness now proves it.

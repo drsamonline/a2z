@@ -844,6 +844,22 @@ function renderDrReport(report, filename) {
     drReport.innerHTML = '<p class="text-sm text-slate-500">No archive loaded yet. The report appears here: header, verdict, block table, integrity checks and the trailer\'s manifest digest.</p>';
     return;
   }
+  if (report.error && report.legacy) {
+    const legacy = report.legacy;
+    drReport.innerHTML = `<div class="border border-amber-200 bg-amber-50 p-3">
+      <p class="text-[11px] font-extrabold uppercase tracking-[.1em] text-amber-800">CHCE v${legacy.version} · header readable, table not</p>
+      <p class="mt-1 text-sm font-bold text-amber-900">${escapeHtml(filename)}</p>
+      <p class="mt-1 text-sm leading-6 text-amber-800">${escapeHtml(report.error)}</p>
+      <dl class="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-4">
+        ${drHeaderRow('version', 'v' + legacy.version)}
+        ${drHeaderRow('original size', legacy.trueSize.toLocaleString() + ' B')}
+        ${drHeaderRow('blocks', String(legacy.blockCount))}
+        ${drHeaderRow('crc32 of original', '<span class="dr-mono">' + legacy.crc32Hex + '</span>', true)}
+      </dl>
+    </div>`;
+    return;
+  }
+
   if (report.error) {
     drReport.innerHTML = `<div class="border border-red-200 bg-red-50 p-3">
       <p class="text-[11px] font-extrabold uppercase tracking-[.1em] text-red-700">Not readable as CHCE</p>

@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.9.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.10.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -61,6 +61,7 @@ Version: 2.9.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 46 | **Coverage measured**: 95.2% statements over the three modules | c8, CI step | table below |
 | 47 | **Service worker**: a first visit is enough to reload offline | `sw.js` | browser suite: *the page reloads with the network off* |
 | 48 | The cache holds the app's bytes and nothing of the user's | `sw.js`, `PRIVACY.md` | `PRIVACY.md` § *What is stored on your device* |
+| 49 | A v7 stream's header is read and shown; the table is not invented | `dr-inspect.js`, `app.js` | `test-node.js`: *its header is still read*; browser: *the v7 header values are still shown* |
 
 ### 1.2 Offline
 
@@ -121,11 +122,11 @@ Version: 2.9.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 143 | `node test-node.js` |
-| Headless Chromium | 68 | `node browser-check.js` |
+| Node | 147 | `node test-node.js` |
+| Headless Chromium | 71 | `node browser-check.js` |
 | Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **211** | plus 60 fields and 3,000 mutations |
+| **Total assertions** | **218** | plus 60 fields and 3,000 mutations |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
@@ -141,6 +142,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 | ~~6~~ | ~~i18n — English, Hindi, Gujarati~~ | **done** in 2.7.0 | browser suite: 8 assertions |
 | ~~7~~ | ~~Service worker, so one visit is enough to run offline~~ | **done** in 2.9.0 | browser suite: offline reload |
 | 8 | Payload verification (per-block SHA-256) | a WebAssembly build of `ziptastic` | yes — and explicitly conditional |
+| — | Everything else the plan listed is done; the remaining items are decisions, recorded in `docs/ENHANCEMENTS.md` | — | — |
 
 ### 2.2 Operational items
 

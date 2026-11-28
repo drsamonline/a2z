@@ -4,7 +4,7 @@ An exhaustive list of what could be built next, ranked, with the effort, the ris
 repo that owns it, and how it would be verified. Nothing here is committed work; this is
 the menu. Items marked **decision** need the owner to choose before any code is written.
 
-Version: 2.9.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.10.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 Effort: **S** ≤ half a day · **M** 1–2 days · **L** ≥ 3 days · **XL** a project of its own.
 Items marked **✅ DONE** shipped in 2.3.0 and now have an assertion in `docs/STATUS.md`.
@@ -109,6 +109,20 @@ Recorded so they are not re-proposed as new.
 | Auto-selecting a compression level per file | the measurement to justify it does not exist yet (see C3); guessing is what this family does not do |
 
 ---
+
+## Decisions taken, and why
+
+Six items were waiting on the owner. Four are now decided in the direction the family's own
+rules point, and two are deliberately still open.
+
+| ID | Decision | Reasoning |
+|---|---|---|
+| B8 | **Do it** — read the v7 header, refuse the rest | The header is byte-identical to v8 up to the trailer, so the sizes and CRC-32 are *read*, not guessed. The block table cannot be located without an offset table that v7 does not have, so nothing is invented and the message says which table is missing. ziptastic refuses v7 for the same reason. |
+| D8 | **No landing page** | The app *is* the page. A landing page would be a second door in front of a door, and `PAGES.json` already records that the app sits at the root by hand. |
+| C1 | **Not now** — no Brotli/Zstandard WASM | First paint is 282 KB of a 320 KB budget. A WASM codec is 100–300 KB *and* a second engine to keep honest; the budget is the honest place to record that trade, not a silent addition. |
+| C5 | **Not now** — no text canonicalisation | A lossy "canonicaliser" corrupts files. lexora proves byte-exact recovery is possible, but it needs a recovery sidecar and its own test corpus; a2z's licence to touch a user's bytes is smaller than that. |
+| C6 | **Not a2z** — no PDF page operations | `kosh` and `offline-pdf-toolkit` both claim that ground. Adding it here would breach the no-convergence rule in `PROJECT_OVERVIEW.md` §4. |
+| D6 | **Still open** — queue persistence | It changes what `PRIVACY.md` says about what is stored. That is the owner's call, not a default. |
 
 ## Order of work, if the owner says "just proceed"
 

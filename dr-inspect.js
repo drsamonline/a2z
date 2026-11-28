@@ -293,6 +293,28 @@
       };
 
       check('magic', true, '"CHCE" at byte ' + start + (start ? ' (behind a ' + start + '-byte stub)' : ''));
+
+      // B8 — a v7 stream is still refused, but the header is byte-identical to v8 up to the
+      // trailer, so the sizes and the CRC-32 can be read rather than guessed. Saying what is
+      // certain and stopping is not the same as guessing at what is not.
+      if (version !== SUPPORTED_VERSION && version >= 1) {
+        report.legacy = {
+          version: version,
+          originalSize: original.value,
+          trueSize: trueSize.value,
+          blockCount: blockCount.value,
+          crc32Hex: ('0000000' + crc.toString(16)).slice(-8),
+          flags: flagsOf(flags)
+        };
+        report.headerReadable = true;
+        report.error = 'This is a CHCE v' + version + ' stream. Its header is readable — ' +
+          trueSize.value + ' bytes original, ' + blockCount.value + ' block' +
+          (blockCount.value === 1 ? '' : 's') + ', crc32 0x' + report.legacy.crc32Hex + ' — but v' +
+          version + ' has no block offset table, so the block table cannot be located without ' +
+          'walking the stream. ziptastic refuses v' + version + ' for the same reason. ' +
+          'Re-encode it with ziptastic 1.4.5 or later to read it here.';
+        return report;
+      }
       check('version', version === SUPPORTED_VERSION,
         version === SUPPORTED_VERSION ? 'format v8' :
           'format v' + version + ' — this reader implements v8; v7 and earlier have no block table and are refused by ziptastic too');

@@ -237,8 +237,14 @@ async function main() {
 
   const v7 = buildStream({ version: 7 });
   const v7Report = DrInspect.parse(v7.bytes);
-  const versionCheck = v7Report.checks.find(c => c.name === 'version');
-  ok('a v7 stream is reported as older, not read as v8', versionCheck && !versionCheck.ok, JSON.stringify(versionCheck));
+  // B8: still refused — but the header is byte-identical to v8 up to the trailer, so the
+  // sizes are read rather than guessed at, and the message says exactly what is missing.
+  ok('a v7 stream is refused', !!v7Report.error && /v7/.test(v7Report.error), v7Report.error || '');
+  ok('its header is still read', !!v7Report.legacy, JSON.stringify(v7Report.legacy));
+  equal('the v7 true size is reported', v7Report.legacy && v7Report.legacy.trueSize,
+    'the quick brown fox jumps over the lazy dog'.length + 'pack my box with five dozen liquor jugs'.length);
+  ok('no blocks are invented for it', v7Report.blocks.length === 0);
+  ok('the message names the missing table, not a guess', /no block offset table/.test(v7Report.error));
 
   // All eight flag bits are allocated in the current engine, so a byte of 0xff is a valid
   // stream that happens to set every one of them. The reader must name them, not refuse it.
