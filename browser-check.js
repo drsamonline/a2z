@@ -423,6 +423,17 @@ async function main() {
   });
   ok('a cancelled job rejects instead of resolving', cancelled === 'cancelled', cancelled);
 
+  const pool = await page.evaluate(async () => {
+    const jobs = Array.from({ length: 4 }, (_, i) => Engine.submit('gzip', {
+      bytes: new TextEncoder().encode(('job ' + i + ' ').repeat(500)),
+      level: 6
+    }));
+    const sizes = await Promise.all(jobs.map(job => job.promise.then(bytes => bytes.length)));
+    return { sizes, describe: Engine.describe() };
+  });
+  ok('four jobs all complete across the pool', pool.sizes.length === 4 && pool.sizes.every(size => size > 0), JSON.stringify(pool.sizes));
+  ok('the pool reports how many workers it runs', /worker/.test(pool.describe), pool.describe);
+
   ok('the progress element and Stop button exist',
     (await page.$('#progress-bar')) !== null && (await page.$('#cancel-run')) !== null);
 

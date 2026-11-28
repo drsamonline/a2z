@@ -3,6 +3,37 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.8.0 — 2026-11-29
+
+Two workers instead of one, and the first coverage number this repository has.
+
+**C7 — the pool.** `engine.js` now runs up to two workers (capped by
+`hardwareConcurrency`), round-robins jobs across them, and the runner keeps two files in
+flight. Four jobs submitted at once all complete; each worker still handles its own
+messages in order, so progress reporting stays honest. The batch ZIP is still one job.
+
+**A dead loop removed.** The concurrency change left the old sequential loop behind a
+`const legacyLoop = false`. It is gone — dead code behind a constant is still dead code.
+
+**E4 — coverage.** `npx c8` over the three modules, in CI:
+
+| module | statements | branches | functions |
+|---|---|---|---|
+| `compression.js` | 91.7% | 69.2% | 91.3% |
+| `dr-inspect.js` | 98.5% | 81.4% | 94.1% |
+| `i18n.js` | 92.9% | 66.7% | 57.1% |
+| **all three** | **95.2%** | **75.6%** | **87.2%** |
+
+**The language table has tests of its own.** Thirteen assertions in `test-node.js`:
+every `data-i18n` key in the markup exists, every `I18n.t()` key in the scripts exists,
+every entry carries all three languages with none empty, no translated string smuggles in
+a technical token, Hindi is Devanagari and Gujarati is Gujarati script, and an unknown key
+returns itself rather than `undefined`. That last one is the difference between a visible
+bug and a page that silently says `undefined`.
+
+208 assertions: 143 in `test-node.js`, 65 in `browser-check.js`, 60 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.7.0 — 2026-11-29
 
 Phase 6: the interface in English, Hindi and Gujarati.

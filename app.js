@@ -698,25 +698,33 @@ processButton.addEventListener('click', async () => {
       resultRow(output, total);
       successes = files.length;
     } else {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        setStatus(`Processing ${i + 1} of ${files.length}: ${file.name}`);
-        try {
-          const outputs = await processFile(file);
-          if (!outputs.length) {
+      // C7 — two files in flight, because there are two workers. Results are collected by
+      // index so the list still reads in the order the files were added.
+      const CONCURRENCY = Math.max(1, Math.min(2, files.length));
+      let cursor = 0;
+      const workerLoop = async () => {
+        while (cursor < files.length) {
+          const index = cursor++;
+          const file = files[index];
+          setStatus(`Processing ${index + 1} of ${files.length}: ${file.name}`);
+          try {
+            const outputs = await processFile(file);
+            if (!outputs.length) {
+              successes++;
+              continue; // the .dr inspector renders its own report
+            }
+            for (const output of outputs) {
+              outputFiles.push(output);
+              window.__lastOutput = output.blob;
+              resultRow(output, outputs.length > 1 ? 0 : file.size);
+            }
             successes++;
-            continue; // the .dr inspector renders its own report
+          } catch (error) {
+            errorRow(file.name, error.message || 'Unsupported file format.');
           }
-          for (const output of outputs) {
-            outputFiles.push(output);
-            window.__lastOutput = output.blob;
-            resultRow(output, outputs.length > 1 ? 0 : file.size);
-          }
-          successes++;
-        } catch (error) {
-          errorRow(file.name, error.message || 'Unsupported file format.');
         }
-      }
+      };
+      await Promise.all(Array.from({ length: CONCURRENCY }, workerLoop));
     }
   } finally {
     updateProcessAvailability();

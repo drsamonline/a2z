@@ -12,22 +12,26 @@
 (function (root) {
   'use strict';
 
-  var worker = null;
+  var workers = [];
   var broken = false;
   var sequence = 0;
   var jobs = new Map();
-  var chain = Promise.resolve();
+  var next = 0;
 
-  function spawn() {
-    if (worker || broken) return worker;
-    if (typeof Worker !== 'function') {
-      broken = true;
-      return null;
-    }
+  /* C7 — more than one worker, because a batch is more than one file. Two is the useful
+   * number: a third does not make a laptop's tab faster, and each worker costs a copy of
+   * the engine in memory. `navigator.hardwareConcurrency` decides when it is honest to. */
+  function poolSize() {
+    var cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 1;
+    return Math.max(1, Math.min(2, cores - 1 || 1));
+  }
+
+  function spawnOne() {
+    if (typeof Worker !== 'function') return null;
+    var worker;
     try {
       worker = new Worker('worker.js');
     } catch (_) {
-      broken = true;
       return null;
     }
     worker.onmessage = function (event) {
@@ -50,17 +54,41 @@
       }
     };
     worker.onerror = function (event) {
-      // A worker that dies takes its job with it; fail everything waiting rather than hang.
-      broken = true;
-      jobs.forEach(function (job) { job.reject(new Error(event.message || 'the worker crashed')); });
-      jobs.clear();
-      worker = null;
+      // A worker that dies takes its jobs with it; fail everything waiting rather than hang.
+      jobs.forEach(function (job) { if (job.worker === worker) job.reject(new Error(event.message || 'the worker crashed')); });
+      workers = workers.filter(function (candidate) { return candidate !== worker; });
     };
     return worker;
   }
 
+  function spawn() {
+    if (broken) return null;
+    if (workers.length) return workers[0];
+    var first = spawnOne();
+    if (!first) {
+      broken = true;
+      return null;
+    }
+    workers.push(first);
+    var wanted = poolSize();
+    while (workers.length < wanted) {
+      var extra = spawnOne();
+      if (!extra) break;
+      workers.push(extra);
+    }
+    return workers[0];
+  }
+
   function available() {
     return spawn() !== null;
+  }
+
+  function pickWorker() {
+    // Round-robin: each worker handles its messages in order, so the jobs on one worker
+    // stay serial and the progress reporting stays honest.
+    var worker = workers[next % workers.length];
+    next++;
+    return worker;
   }
 
   function transfersFor(op, payload) {
@@ -74,26 +102,15 @@
     var w = spawn();
     if (!w) return null;
     var id = ++sequence;
+    var worker = pickWorker();
     var promise = new Promise(function (resolve, reject) {
-      jobs.set(id, { resolve: resolve, reject: reject, onProgress: handlers.onProgress });
-      // Jobs run in submission order: the worker handles one message at a time anyway,
-      // and serialising here keeps the progress reporting honest.
-      chain = chain.then(function () {
-        return new Promise(function (settle) {
-          var job = jobs.get(id);
-          if (!job) return settle();
-          var originalResolve = job.resolve;
-          var originalReject = job.reject;
-          job.resolve = function (value) { originalResolve(value); settle(); };
-          job.reject = function (error) { originalReject(error); settle(); };
-          try {
-            w.postMessage(Object.assign({ id: id, op: op }, payload), transfersFor(op, payload));
-          } catch (error) {
-            originalReject(error);
-            settle();
-          }
-        });
-      });
+      jobs.set(id, { resolve: resolve, reject: reject, onProgress: handlers.onProgress, worker: worker });
+      try {
+        worker.postMessage(Object.assign({ id: id, op: op }, payload), transfersFor(op, payload));
+      } catch (error) {
+        jobs.delete(id);
+        reject(error);
+      }
     });
     return {
       id: id,
@@ -103,7 +120,7 @@
         if (!job) return;
         jobs.delete(id);
         job.reject(new Error('cancelled'));
-        try { w.postMessage({ id: id, op: 'cancel' }); } catch (_) { /* the job is already gone */ }
+        try { job.worker.postMessage({ id: id, op: 'cancel' }); } catch (_) { /* the job is already gone */ }
       }
     };
   }
@@ -114,7 +131,8 @@
     describe: function () {
       if (!available()) return 'main thread only (no worker on this origin)';
       var cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 1;
-      return 'worker thread · ' + cores + ' core' + (cores === 1 ? '' : 's') + ' reported';
+      return workers.length + ' worker' + (workers.length === 1 ? '' : 's') + ' · ' + cores +
+        ' core' + (cores === 1 ? '' : 's') + ' reported';
     }
   };
 })(typeof self !== 'undefined' ? self : this);

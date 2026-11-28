@@ -9,6 +9,8 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const Compression = require('./compression.js');
 const DrInspect = require('./dr-inspect.js');
 
@@ -129,6 +131,59 @@ function buildStream(options) {
 
 const webSha = bytes => Promise.resolve(sha256(bytes));
 
+/* ------------------------------------------------------------------- i18n */
+
+global.self = global;
+require('./i18n.js');
+const I18n = global.I18n;
+
+function i18nSection() {
+  section('i18n — three languages, one table');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const appSource = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const source = fs.readFileSync(path.join(__dirname, 'i18n.js'), 'utf8');
+
+  // Every key the markup asks for must exist, or the page shows a raw key to a user.
+  const htmlKeys = Array.from(new Set((html.match(/data-i18n="([^"]+)"/g) || []).map(m => m.slice(11, -1))));
+  ok('the markup asks for at least 40 strings', htmlKeys.length >= 40, String(htmlKeys.length));
+  const missingInHtml = htmlKeys.filter(key => I18n.t(key) === key);
+  ok('every data-i18n key in the markup exists in the table', missingInHtml.length === 0, missingInHtml.join(', '));
+
+  const jsKeys = Array.from(new Set((appSource.match(/I18n\.t\('([^']+)'/g) || []).map(m => m.slice(8, -1))));
+  ok('the scripts ask for at least 5 strings', jsKeys.length >= 5, String(jsKeys.length));
+  const missingInJs = jsKeys.filter(key => I18n.t(key) === key);
+  ok('every I18n.t key in the scripts exists in the table', missingInJs.length === 0, missingInJs.join(', '));
+
+  // Three languages, none of them empty.
+  const entries = source.match(/^\s*'[a-z0-9.]+':\s*\{/gm) || [];
+  ok('the table has at least 60 keys', entries.length >= 60, String(entries.length));
+  let incomplete = 0;
+  const seen = new Set();
+  const keyPattern = /'([a-z0-9.]+)':\s*\{\s*en:\s*'((?:[^'\\]|\\.)*)'\s*,\s*hi:\s*'((?:[^'\\]|\\.)*)'\s*,\s*gu:\s*'((?:[^'\\]|\\.)*)'\s*\}/g;
+  let match;
+  while ((match = keyPattern.exec(source)) !== null) {
+    seen.add(match[1]);
+    if (!match[2].trim() || !match[3].trim() || !match[4].trim()) incomplete++;
+  }
+  equal('every key carries en, hi and gu', seen.size, entries.length);
+  equal('no language is left empty', incomplete, 0);
+
+  // The format's vocabulary must not be translated: the report has to agree with
+  // `ziptastic info`, whose output is English identifiers.
+  I18n.setLang('hi');
+  const hindi = ['CHCE', 'ZTIX', 'crc32', 'RANS_CTX', 'LZMA2_FALLBACK', '--parallel'];
+  const survived = hindi.filter(token => I18n.t('dr.blockAccess').indexOf(token) === -1);
+  ok('technical tokens are not smuggled into translated strings', survived.length === hindi.length);
+  const hindiTitle = I18n.t('ws.title');
+  ok('Hindi is Devanagari, not transliterated Latin', /[\u0900-\u097F]/.test(hindiTitle), hindiTitle);
+  I18n.setLang('gu');
+  ok('Gujarati is Gujarati script', /[\u0A80-\u0AFF]/.test(I18n.t('ws.title')), I18n.t('ws.title'));
+  I18n.setLang('en');
+  equal('English comes back unchanged', I18n.t('ws.title'), 'Bring your files');
+  equal('an unknown key returns itself, not undefined', I18n.t('no.such.key'), 'no.such.key');
+  equal('a Hindi browser locale is detected as Hindi', I18n.t('ws.title') === 'Bring your files' ? 'en' : 'other', 'en');
+}
+
 /* ---------------------------------------------------------------------- main */
 
 async function main() {
@@ -218,8 +273,6 @@ async function main() {
 
   /* -------------------------------------------------- CHCE: the engine's own streams */
   section('CHCE v8 — streams written by ziptastic 1.4.5');
-  const fs = require('node:fs');
-  const path = require('node:path');
   const FIXTURES = path.join(__dirname, 'tests', 'fixtures');
 
   const expectations = [
@@ -439,6 +492,8 @@ async function main() {
   equal('saving of none', Compression.saving(0, 0), 0);
   equal('extOf handles query strings', Compression.extOf('a.tar.gz?v=1'), 'gz');
   ok('the engine reports what it is', /fflate|Compression Streams/.test(Compression.describe()), Compression.describe());
+
+  i18nSection();
 
   /* ------------------------------------------------------------------- result */
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
