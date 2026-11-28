@@ -217,6 +217,15 @@ async function main() {
   await page.waitForFunction(() => /Not readable as CHCE/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
   ok('a non-CHCE file is refused with a reason', true);
 
+  /* ---- the fleet nav ------------------------------------------------------ */
+  console.log('\nthe CHCE fleet nav');
+  const navLinks = await page.$$eval('.fleetnav a', els => els.map(el => el.getAttribute('href') || ''));
+  const family = ['HCS', 'ziptastic', 'heavenzip', 'kosh', 'lexora', 'compfactory', 'smlz', 'a2z'];
+  const missing = family.filter(name => !navLinks.some(href => href.includes('drsamonline.github.io/' + name + '/')));
+  ok('the nav names every member of the fleet', missing.length === 0, missing.join(', '));
+  ok('a2z marks itself as the current page', await page.$eval('.fleetnav a[aria-current="page"]', el => el.textContent.trim()) === 'a2z');
+  ok('the nav links to the family documents', navLinks.some(href => href === 'PROJECT_OVERVIEW.md') && navLinks.some(href => href === 'AGENT_PROMPT.md'));
+
   /* ---- the download path does not throw ----------------------------------- */
   console.log('\ndownloads');
   const before = pageErrors.length;

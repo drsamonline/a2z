@@ -78,7 +78,7 @@ phase table in `README.md` after every phase, and commit as
 | 2 | The compression engine: gzip, deflate, ZIP with levels, store rule, extraction | `test-node.js`: round-trips byte for byte; a `.jpg` lands in `storedNames` | ✅ done (2.0.0) |
 | 3 | The CHCE reader: header, blocks, trailer, offset table, manifest digest | `test-node.js`: a stream written to `block_writer.cpp` parses; an edited digest fails; a v7 stream is refused; a stub changes nothing | ✅ done (2.0.0) |
 | 4 | The report UI: header grid, block table, fourteen checks, copy/save | `browser-check.js`: *the manifest digest is verified in the browser*, *every integrity check passes* | ✅ done (2.0.0) |
-| 5 | Family adoption: `PROJECT_OVERVIEW.md`, this file, local badges, phase table, `docs/shot.png` | `browser-check.js` and `test-node.js` both green; badges regenerated from the counts they claim | ✅ done (2.1.0) |
+| 5 | Family adoption: `PROJECT_OVERVIEW.md`, this file, local badges, phase table, `docs/shot.png`, the fleet nav | `browser-check.js` and `test-node.js` both green; badges regenerated from the counts they claim; the nav names all eight members | ✅ done (2.1.1) |
 
 ### Phases not started
 
@@ -108,7 +108,7 @@ phase table in `README.md` after every phase, and commit as
 
 ```bash
 node test-node.js        # 64 assertions — the reader, the engine, byte arithmetic
-node browser-check.js    # 27 assertions — the page, driven in headless Chromium
+node browser-check.js    # 30 assertions — the page, driven in headless Chromium
 ```
 
 Both must pass before a commit is called done. The numbers above are the counts the

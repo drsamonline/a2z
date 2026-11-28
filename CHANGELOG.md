@@ -3,9 +3,45 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.1.1 — 2026-11-29
+
+The family has eight members, not five — and the previous entry said five, so this
+corrects it.
+
+**What I missed, and how.** `PROJECT_OVERVIEW.md` was rebuilt from the copies in `HCS`,
+`ziptastic` and `heavenzip`, which name four repos: HCS, ziptastic, heavenzip,
+compfactory. Meanwhile the fleet nav in those same repos listed seven — adding `kosh`
+(the file workbench), `lexora` (the text canonicaliser) and `smlz` (the browser front
+door) — and `smlz` had been added to the nav during this work. The shared document and
+the nav it sits under had drifted apart, and I rebuilt from the document.
+
+The overview now names all eight, and the two browser members are given separate rows so
+the next person cannot repeat the mistake:
+
+| | `smlz` | `a2z` |
+|---|---|---|
+| The job | the front door for ordinary archives | the reader of the CHCE stream, and the conversion bench |
+| A `.dr` | recognises it, names the member that reads it | reads it: header, block table, manifest |
+| Images, audio, PDF, minify | not its job | its job |
+
+**The overlap is written down, not hidden.** Both apps can produce a ZIP. The overview
+now states where each job lives and adds a rule to the hard-rules list: if a feature
+would make `smlz` read CHCE or `a2z` the archive front door, it belongs in neither until
+someone writes down which repo owns it.
+
+**The fleet nav.** The app page now carries the same `fleet-nav` block as the rest of the
+family — all eight members, with `a2z` marked `aria-current="page"` — and links to
+`PROJECT_OVERVIEW.md`, `docs/ZIPTASTIC.md`, `docs/COMPRESSION.md` and `AGENT_PROMPT.md`.
+Three assertions in `browser-check.js` fail if a member is dropped from the nav or the
+current-page mark is lost.
+
+**Licence note corrected.** The exception in §6 is `smlz` *and* `a2z`, not a2z alone.
+
+94 assertions: 64 in `test-node.js`, 30 in `browser-check.js`.
+
 ## 2.1.0 — 2026-11-29
 
-a2z joins the CHCE family, and its docs say where its boundary is.
+a2z joins the CHCE family, and its docs say where its boundary is. *(Corrected in 2.1.1: the family has eight members, not five.)*
 
 **The family.** `PROJECT_OVERVIEW.md` is now the shared family document, byte for byte
 the same as in `ziptastic`, `heavenzip` and `HCS`. The three copies had drifted into a

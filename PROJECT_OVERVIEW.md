@@ -23,9 +23,13 @@ CHCE is a compression architecture in layers, not a single program.
   and never links them. Process boundaries are the safety mechanism.
 - **A source mirror.** `HCS`, the reference sources the engines are built from, treated
   as read-only.
-- **A workspace.** `compfactory`, which syncs the repos and builds them.
-- **A reader.** `a2z`, the browser front end: it parses a `.dr` file, verifies it, and
-  says exactly what it did and did not prove.
+- **A workbench.** `kosh`, which splits, squeezes, archives, verifies and inspects files.
+- **A text canonicaliser.** `lexora`, which canonicalises text and then compresses it with
+  guaranteed byte-exact recovery.
+- **A rule set.** `compfactory`, which syncs the repos and builds them.
+- **A front door.** `smlz`, which packs and unpacks ordinary archives in a tab.
+- **A reader.** `a2z`, which parses a `.dr` file, verifies it, and says exactly what it
+  did and did not prove.
 
 The claim the family makes is narrow and testable: format-aware transforms under a
 strong backend, byte-exact round trips, and no result reported as a win unless it is
@@ -38,11 +42,19 @@ it loses.
 
 | Repo | Role | Language | Licence | Produces |
 |---|---|---|---|---|
-| `HCS` | Reference sources, read-only mirror | mixed (vendored) | CC0 / MIT | `SOURCES.md`, `LICENSES/` |
-| `ziptastic` | The engine — format and codecs | C++20 | MIT | `.dr` archives, `ziptastic` binary |
+| `HCS` | The vendored source vault | mixed (vendored) | CC0 / MIT | `SOURCES`, `LICENSES/` |
+| `ziptastic` | The engine — format and codecs | C++20 | MIT | `.dr` archives, the `ziptastic` binary |
 | `heavenzip` | The orchestrator — chains binaries | C++20 | MIT | `.hzpkg` + `.hzpipeline` |
-| `compfactory` | Workspace sync and build | PowerShell / shell | MIT | a built `workspace/` |
-| `a2z` | The browser reader and file tools | JavaScript | PolyForm NC 1.0.0 | a page that reads `.dr`, and compresses in the browser |
+| `kosh` | The file workbench | — | — | split, squeeze, archive, verify, inspect |
+| `lexora` | The text canonicaliser | Python | — | canonical text, byte-exact recovery |
+| `compfactory` | The rules — workspace sync and build | PowerShell / shell | MIT | a built `workspace/` |
+| `smlz` | The browser front door | JavaScript | PolyForm NC 1.0.0 | ZIP and TAR in a tab |
+| `a2z` | The CHCE reader, and the conversion bench | JavaScript | PolyForm NC 1.0.0 | a `.dr` report, and converted files |
+
+`awesome-compressor` (future) would be a catalogue: CC0, freely forkable.
+
+Where a row says `—`, that repository's own documents are the authority; this table
+records the role, not the internals.
 
 `awesome-compressor` (future) would be a catalogue: CC0, freely forkable.
 
@@ -54,8 +66,13 @@ it loses.
 HCS ──(vendored, read-only)──▶ ziptastic ──(release binaries)──▶ heavenzip
                                     │                                 │
                                     │ .dr                             │ .hzpkg
+                                    ├──────────────▶ kosh  (workbench)
+                                    │                                 │
                                     ▼                                 ▼
-                              a2z  (browser)                    any decompressor
+                         a2z  (browser, reads it)            any decompressor
+
+smlz  ── ZIP · TAR · GZIP · DEFLATE ──▶  the ordinary archives, in a tab
+lexora ── text canonicalisation ──────▶  byte-exact recovery before the codec runs
 ```
 
 Encode: `ziptastic c assets/` → `assets.dr`. Decode: `ziptastic d assets.dr` →
@@ -72,6 +89,12 @@ boundaries.
 the manifest, and stops where the native codecs begin. A browser cannot run rANS, BWT,
 PPMd or LZMA2 without a WebAssembly build of the engine, and there is none. Claiming
 otherwise would be the one thing this family does not do.
+
+**Third key insight:** there are two browser members, and they are not the same tool.
+`smlz` is the front door: it opens the archives people actually meet — ZIP, TAR, GZIP,
+DEFLATE — and names a `.dr` as CHCE without reading it. `a2z` is the reader: it opens the
+CHCE stream itself. Neither is a weaker copy of the other, because neither implements a
+codec the other has.
 
 ---
 
@@ -101,6 +124,28 @@ The boundaries are the safety mechanism, not a filing convention.
 - ❌ Never decode a payload and call it verification.
 - ❌ Never bundle or link the engine, and never make a network request at runtime.
 
+### `smlz`
+
+- ✅ Read and write ZIP and TAR, read TAR.GZ, GZIP and DEFLATE, verify CRC-32.
+- ✅ Recognise a CHCE stream by its magic and say which member reads it.
+- ❌ Never decode CHCE, never implement a codec, never fetch anything at run time.
+
+### The overlap between `smlz` and `a2z`, stated rather than hidden
+
+Both are browser tools and both can produce a ZIP. That is a real overlap, and it is
+allowed to exist only because the two jobs are different and written down:
+
+| | `smlz` | `a2z` |
+|---|---|---|
+| The job | the front door for ordinary archives | the reader of the CHCE stream, and the conversion bench |
+| A `.dr` | recognises it, names the member that reads it | reads it: header, block table, manifest |
+| Images, audio, PDF, minify | not its job | its job |
+| If both can do it | the archive packing is `smlz`'s | the conversion is `a2z`'s |
+
+A person holding `assets.dr` needs a2z. A person holding a ZIP of PNGs needs smlz. A
+person who wants both does not get a second, worse implementation of either — the rule
+below is what keeps that true.
+
 ### `HCS` and `compfactory`
 
 - ✅ `HCS` mirrors sources and records licences. ❌ Never patch `HCS/old/`; wrap instead.
@@ -110,7 +155,7 @@ The boundaries are the safety mechanism, not a filing convention.
 
 ## 5. Hard Rules (Global — Apply Everywhere)
 
-These rules apply across all five repos. Violating any of them breaks the
+These rules apply across all eight repos. Violating any of them breaks the
 architecture.
 
 ### DO
@@ -139,6 +184,9 @@ architecture.
   router, nothing more.
 - ❌ Do not implement a CHCE backend in `a2z`, and do not write a `.dr`.
   a2z reads the format; `ziptastic` owns it.
+- ❌ Do not let the two browser members converge. If a feature would make `smlz` read
+  CHCE or `a2z` the archive front door, it belongs in neither — write down which repo
+  owns it first.
 - ❌ Do not commit `build/`, `workspace/`, `*.exe`, `*.o`, or any build
   artefact. Every repo has a `.gitignore` — trust it.
 - ❌ Do not add network dependencies, model downloads, or GPU paths. In
@@ -165,18 +213,20 @@ and non-negotiable.
 | `ziptastic` | MIT or Apache-2.0 | Permissive, matches the sources you actually link. |
 | `heavenzip` | MIT | Same. |
 | `compfactory` | MIT | Same. |
-| `a2z` | **PolyForm Noncommercial 1.0.0** | The one deliberate exception — see below. |
+| `smlz` | PolyForm Noncommercial 1.0.0 | The other end-user surface; same reasoning. |
+| `a2z` | **PolyForm Noncommercial 1.0.0** | The same exception — see below. |
 | `awesome-compressor` (future) | CC0 | A catalog should be freely forkable. |
 
-### Why `a2z` is the exception
+### Why `smlz` and `a2z` are the exception
 
-`a2z` links nothing from the family and nothing GPL: its libraries are MIT
-(`fflate`, `pdf-lib`, `Tailwind`) and OFL (the two fonts). So the compatibility rule
-that forces MIT on the engines does not apply to it — there is no linking to make
+Neither links anything from the family and neither links anything GPL. `a2z`'s libraries
+are MIT (`fflate`, `pdf-lib`, `Tailwind`) and OFL (the two fonts); `smlz` uses the
+platform's `CompressionStream` and the family's own `export-kit`. So the compatibility
+rule that forces MIT on the engines does not apply to them — there is no linking to make
 compatible.
 
-It is the family's only end-user *product* rather than a build component: a page a
-person opens. Noncommercial licensing is the deliberate choice for that surface, and it
+They are the family's end-user *products* rather than build components: pages a person
+opens. Noncommercial licensing is the deliberate choice for that surface, and it
 does not reach back into the engine, the format or the sources, which stay permissive so
 anyone can build on them.
 
@@ -290,6 +340,17 @@ hunting.
 | Headless-browser suite | `browser-check.js` |
 | Built stylesheet (committed) | `styles/app.css` ← `scripts/build-styles.sh` |
 
+### `smlz/`
+
+| You need | Path |
+|---|---|
+| The boundary, in its own words | `PROJECT_OVERVIEW.md` |
+| The archive reader/writer | `archive.js` |
+| The page | `index.html` |
+| Vendored ZIP writer | `vendor/export-kit.js` |
+| Node suite | `test-node.js` |
+| Browser suite | `browser-test.js` |
+
 ### `HCS/`
 
 | You need | Path |
@@ -309,9 +370,9 @@ hunting.
 
 - `HCS` is done. Only touch it to add sources.
 - `compfactory` is done. Only touch it if a script breaks.
-- `a2z` ships on its own. It needs no release from any other repo, and no other repo
-  needs it — which is why it is not on the critical path, and why it must never grow a
-  second job.
+- `smlz` and `a2z` ship on their own. Neither needs a release from any other repo, and
+  no other repo needs them — which is why they are not on the critical path, and why
+  neither may grow a second job.
 - `heavenzip` cannot work end-to-end until ziptastic produces a real
   release. Phases 0–3 can be verified with a placeholder binary, but the
   project's success hinges on ziptastic.
