@@ -87,9 +87,10 @@ phase table in `README.md` after every phase, and commit as
 
 ### Phases not started
 
-- **6 — i18n.** English, Hindi and Gujarati, as the rest of the fleet does it. Exit test:
-  every visible string comes from one table, and the report's technical terms
-  (`RANS_CTX`, `ZTIX`, `crc32`) stay verbatim.
+- ~~**6 — i18n.**~~ **Done in 2.7.0**: one string table (`i18n.js`), `data-i18n` markup,
+  a switcher, `?lang=`, and an assertion that `RANS_CTX`, `ZTIX` and `crc32` survive a
+  language switch. The report's long diagnostic sentences stay English on purpose — they
+  quote the format spec.
 - **7 — a service worker**, so a first visit is enough to run offline. Exit test: load
   once, kill the network, reload, and both suites still pass.
 - **8 — payload verification**, *only if* a WebAssembly build of `ziptastic` ever ships.
@@ -113,7 +114,7 @@ phase table in `README.md` after every phase, and commit as
 
 ```bash
 node test-node.js        # 130 assertions — the reader, the engine, byte arithmetic
-node browser-check.js    # 55 assertions — the page, driven in headless Chromium
+node browser-check.js    # 63 assertions — the page, driven in headless Chromium
 ```
 
 Both must pass before a commit is called done. The numbers above are the counts the

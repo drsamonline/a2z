@@ -3,6 +3,35 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.7.0 — 2026-11-29
+
+Phase 6: the interface in English, Hindi and Gujarati.
+
+**One table, no framework.** `i18n.js` holds every string the interface says in its own
+voice — navigation, hero, the workspace labels, all twelve actions, buttons, statuses, the
+report's labels, and the quick-tool list — in three languages. The markup carries
+`data-i18n` attributes; a switch re-applies them and re-renders the action list and any
+report on screen. No fetch, no loader, no build step, which is the same shape the rest of
+the fleet uses.
+
+**What is deliberately not translated.** `CHCE`, `ZTIX`, `crc32`, `RANS_CTX`,
+`LZMA2_FALLBACK`, `--parallel` are identifiers, not prose. Translating them would make the
+report disagree with `ziptastic info`, whose output is English identifiers — and the whole
+point of the parity table in `docs/ZIPTASTIC.md` is that the two can be read side by side.
+The long diagnostic sentences under each integrity check stay English for the same reason.
+An assertion checks that a backend name and a manifest digest survive a language switch.
+
+**Language selection.** A switcher in the header, `?lang=hi` in the URL, or the browser's
+own `navigator.language`. Nothing is stored: the privacy policy still says the page keeps
+nothing between visits.
+
+**Fonts.** The two vendored fonts are latin-subset, so Devanagari and Gujarati fall back to
+the system font — the same arrangement the fleet's other Hindi pages use. Nothing is fetched
+to render them.
+
+193 assertions: 130 in `test-node.js`, 63 in `browser-check.js`, 60
+cross-checked fields against the engine, 3,000 fuzz iterations.
+
 ## 2.6.0 — 2026-11-29
 
 The store rule was measured, and it was wrong in both directions.

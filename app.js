@@ -59,7 +59,7 @@ if (cancelButton) {
   cancelButton.addEventListener('click', () => {
     if (activeJob) {
       activeJob.cancel();
-      setStatus('Stopping after the current step…', 'info');
+      setStatus(I18n.t('st.stopping'), 'info');
     }
   });
 }
@@ -668,7 +668,7 @@ function errorRow(name, message) {
 processButton.addEventListener('click', async () => {
   if (!files.length) return;
   processButton.disabled = true;
-  processButton.querySelector('span').textContent = 'Working…';
+  processButton.querySelector('span').textContent = I18n.t('ws.working');
   results.setAttribute('aria-busy', 'true');
   outputFiles = [];
   results.innerHTML = '';
@@ -720,15 +720,15 @@ processButton.addEventListener('click', async () => {
     }
   } finally {
     updateProcessAvailability();
-    processButton.querySelector('span').textContent = 'Run action';
+    processButton.querySelector('span').textContent = I18n.t('ws.run');
   }
 
   results.removeAttribute('aria-busy');
   hideProgress();
   if (successes) {
-    setStatus(`${successes} of ${files.length} file${files.length === 1 ? '' : 's'} handled.`, successes === files.length ? 'success' : 'info');
+    setStatus(`${successes} / ${files.length} ${I18n.t('st.handled')}`, successes === files.length ? 'success' : 'info');
     downloadAllButton.classList.toggle('hidden', outputFiles.length < 2);
-  } else if (files.length) setStatus('No files could be processed. Check the messages below and try another action.', 'error');
+  } else if (files.length) setStatus(I18n.t('st.none'), 'error');
   // D3 — a keyboard user has no way to know the run finished. Move focus to the first
   // result so the next Tab lands somewhere useful.
   const firstResult = results.querySelector('.save-one, .bg-red-50');
@@ -850,8 +850,8 @@ function renderDrReport(report, filename) {
   const s = report.summary;
   const failed = report.checks.filter(c => !c.ok);
   const verdict = failed.length === 0 ?
-    `<div class="border border-emerald-200 bg-emerald-50 p-3"><p class="text-sm font-extrabold text-emerald-800">Structurally sound — ${report.checks.length} checks passed</p><p class="mt-1 text-xs leading-5 text-emerald-700">Header, block table, sizes and manifest digest all agree. The payloads themselves need <code class="bg-white px-1">ziptastic d</code> to decode.</p></div>` :
-    `<div class="border border-amber-200 bg-amber-50 p-3"><p class="text-sm font-extrabold text-amber-800">${failed.length} check${failed.length === 1 ? '' : 's'} failed</p><p class="mt-1 text-xs leading-5 text-amber-700">${escapeHtml(failed.map(c => c.name).join(', '))}. A stream that fails these is refused by ziptastic too.</p></div>`;
+    `<div class="border border-emerald-200 bg-emerald-50 p-3"><p class="text-sm font-extrabold text-emerald-800">${escapeHtml(I18n.t('dr.sound'))} — ${report.checks.length} ${escapeHtml(I18n.t('dr.checks.passed'))}</p><p class="mt-1 text-xs leading-5 text-emerald-700">Header, block table, sizes and manifest digest all agree. The payloads themselves need <code class="bg-white px-1">ziptastic d</code> to decode.</p></div>` :
+    `<div class="border border-amber-200 bg-amber-50 p-3"><p class="text-sm font-extrabold text-amber-800">${failed.length} ${escapeHtml(I18n.t('dr.failed'))}</p><p class="mt-1 text-xs leading-5 text-amber-700">${escapeHtml(failed.map(c => c.name).join(', '))}. A stream that fails these is refused by ziptastic too.</p></div>`;
 
   const transformList = h.layerList.length ?
     h.layerList.map(l => `<span title="${escapeHtml(l.detail)}" class="inline-block border border-[#dcdcdc] bg-[#fafafa] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">${escapeHtml(l.name)}</span>`).join(' ') :
@@ -897,7 +897,7 @@ function renderDrReport(report, filename) {
       ${drHeaderRow('payload bytes', s.payloadBytes.toLocaleString() + ' B')}
       ${drHeaderRow('framing overhead', s.overheadBytes.toLocaleString() + ' B')}
       ${drHeaderRow('crc32 of original', '<span class="dr-mono">' + h.crc32Hex + '</span>', true)}
-      ${drHeaderRow('block access', escapeHtml(h.blockAccessText))}
+      ${drHeaderRow(I18n.t('dr.blockAccess'), escapeHtml(h.blockAccessText))}
     </dl>
     <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <div class="border border-[#ececec] bg-[#fbfbfb] p-2">
@@ -909,7 +909,7 @@ function renderDrReport(report, filename) {
         <div class="mt-1 flex flex-wrap gap-1">${flagList}</div>
       </div>
     </div>
-    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Block table — ${report.blocks.length} entries, from the v8 offset table</p>
+    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">${escapeHtml(I18n.t('dr.blockTable'))} — ${report.blocks.length}, v8</p>
     <div class="mt-1 overflow-x-auto border border-[#ececec]">
       <table class="dr-table">
         <caption class="sr-only">Block table: ${report.blocks.length} blocks, with the offset, backend, plaintext size, payload size, ratio and per-block SHA-256 of each</caption>
@@ -922,7 +922,7 @@ function renderDrReport(report, filename) {
       </table>
     </div>
     ${drHistogramHtml(report)}
-    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Integrity</p>
+    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">${escapeHtml(I18n.t('dr.integrity'))}</p>
     <div class="mt-1 border border-[#ececec] px-2 py-1">${checks}</div>
     <p class="mt-2 text-xs leading-5 text-slate-500">Trailer at byte ${report.trailer.offset.toLocaleString()}, manifest <span class="dr-mono" title="${escapeHtml(report.trailer.manifestSha256)}">${escapeHtml(report.trailer.manifestSha256.slice(0, 24))}…</span>. The manifest is SHA-256 over every block header in order: mode, both sizes, digest.</p>`;
 
@@ -1146,7 +1146,43 @@ document.getElementById('project-download').addEventListener('click', async even
   }
 });
 
+/* ------------------------------------------------------------------- i18n */
+
+function applyLanguage() {
+  I18n.apply();
+  // The action list is rebuilt rather than patched: options carry their key in a data
+  // attribute, and a re-render is cheaper than walking them on every switch.
+  const options = [
+    ['', 'ws.action.placeholder', true],
+    ['auto', 'act.auto'], ['image', 'act.image'], ['audio', 'act.audio'],
+    ['minify', 'act.minify'], ['pdf', 'act.pdf'], ['office', 'act.office'],
+    ['zip', 'act.zip'], ['gzip', 'act.gzip'], ['deflate', 'act.deflate'],
+    ['unzip', 'act.unzip'], ['gunzip', 'act.gunzip'], ['dr', 'act.dr']
+  ];
+  const selected = actionSelect.value;
+  actionSelect.innerHTML = options.map(([value, key, disabled]) =>
+    `<option value="${value}"${disabled ? ' disabled' : ''}${value === selected ? ' selected' : ''}>${escapeHtml(I18n.t(key))}</option>`).join('');
+  processButton.querySelector('span').textContent = I18n.t('ws.run');
+  if (downloadAllButton) downloadAllButton.textContent = I18n.t('ws.downloadAll');
+  const clear = document.getElementById('clear-files');
+  if (clear) clear.textContent = I18n.t('ws.clear');
+  updateOptions();
+}
+
+document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => {
+  I18n.setLang(button.dataset.lang);
+  applyLanguage();
+}));
+
+I18n.onChange(() => {
+  // A report on screen was rendered in the previous language; render it again.
+  if (drLastReport) renderDrReport(drLastReport, drLastReportName);
+});
+
 /* ---------------------------------------------------------------- start-up */
+
+I18n.setLang(I18n.detect());
+applyLanguage();
 
 if (engineLine) {
   engineLine.textContent = 'Compression engine: ' + Compression.describe() + ' · PDF: pdf-lib · every library vendored, no network requests.';

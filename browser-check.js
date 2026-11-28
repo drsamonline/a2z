@@ -455,6 +455,41 @@ async function main() {
   });
   ok('two archives with a fixed timestamp are identical in the browser', identical === true);
 
+  /* ---- D1: the interface in three languages ------------------------------- */
+  console.log('\nlanguage');
+  const englishTitle = await page.$eval('[data-i18n="ws.title"]', el => el.textContent);
+  await page.click('[data-lang="hi"]');
+  await new Promise(r => setTimeout(r, 200));
+  const hindiTitle = await page.$eval('[data-i18n="ws.title"]', el => el.textContent);
+  ok('switching to Hindi changes the interface', hindiTitle !== englishTitle && /[\u0900-\u097F]/.test(hindiTitle), hindiTitle);
+  ok('the document language attribute follows', (await page.evaluate(() => document.documentElement.lang)) === 'hi');
+  ok('the switcher marks the current language',
+    (await page.$eval('[data-lang="hi"]', el => el.getAttribute('aria-pressed'))) === 'true');
+
+  const hindiReport = await page.evaluate(() => {
+    const button = document.querySelector('[data-lang="hi"]');
+    return document.querySelector('[data-i18n="dr.title"]').textContent + ' | ' + button.textContent;
+  });
+  ok('the report section is translated too', /[\u0900-\u097F]/.test(hindiReport), hindiReport);
+
+  await page.click('[data-lang="gu"]');
+  await new Promise(r => setTimeout(r, 200));
+  const gujaratiTitle = await page.$eval('[data-i18n="ws.title"]', el => el.textContent);
+  ok('switching to Gujarati changes the interface', /[\u0A80-\u0AFF]/.test(gujaratiTitle), gujaratiTitle);
+
+  // The format's own vocabulary must not be translated: the report has to agree with
+  // `ziptastic info`, whose output is English identifiers.
+  await page.click('[data-lang="hi"]');
+  await new Promise(r => setTimeout(r, 200));
+  const technical = await page.$eval('#dr-report', el => el.textContent);
+  ok('backend identifiers stay verbatim', /RANS_CTX|BWT_BSC|PPMD|RAW/.test(technical));
+  ok('the manifest digest stays verbatim', /[0-9a-f]{16}/.test(technical));
+
+  await page.click('[data-lang="en"]');
+  await new Promise(r => setTimeout(r, 200));
+  ok('switching back restores English',
+    (await page.$eval('[data-i18n="ws.title"]', el => el.textContent)) === englishTitle);
+
   /* ---- the fleet nav ------------------------------------------------------ */
   console.log('\nthe CHCE fleet nav');
   const navLinks = await page.$$eval('.fleetnav a', els => els.map(el => el.getAttribute('href') || ''));

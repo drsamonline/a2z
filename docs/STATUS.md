@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.7.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -55,6 +55,8 @@ Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 40 | **Store decision measured per entry** for anything ≤ 4 MiB | `compression.js` `storeDecision()` | `test-node.js`: 5 assertions, incl. a PNG that must be stored |
 | 41 | Target-size image compression, with the quality it settled on | `app.js` `convertImage()` | browser suite: *a target size is honoured or honestly missed* |
 | 42 | Minify and PDF paths have assertions | — | browser suite: *minified JSON is smaller than the source* |
+| 43 | **Interface in English, Hindi and Gujarati** — one string table, 79 keys | `i18n.js` | browser suite: 8 language assertions |
+| 44 | Technical identifiers stay verbatim across a language switch | `i18n.js` | browser suite: *backend identifiers stay verbatim* |
 
 ### 1.2 Offline
 
@@ -116,10 +118,10 @@ Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 130 | `node test-node.js` |
-| Headless Chromium | 55 | `node browser-check.js` |
+| Headless Chromium | 63 | `node browser-check.js` |
 | Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **185** | plus 60 fields and 3,000 mutations |
+| **Total assertions** | **193** | plus 60 fields and 3,000 mutations |
 
 ---
 
@@ -129,7 +131,7 @@ Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Phase | What | Blocked by | Exit test defined |
 |---|---|---|---|
-| 6 | i18n — English, Hindi, Gujarati | nothing | yes, `AGENT_PROMPT.md` §4 |
+| ~~6~~ | ~~i18n — English, Hindi, Gujarati~~ | **done** in 2.7.0 | browser suite: 8 assertions |
 | 7 | Service worker, so one visit is enough to run offline | nothing | yes |
 | 8 | Payload verification (per-block SHA-256) | a WebAssembly build of `ziptastic` | yes — and explicitly conditional |
 

@@ -4,7 +4,7 @@ An exhaustive list of what could be built next, ranked, with the effort, the ris
 repo that owns it, and how it would be verified. Nothing here is committed work; this is
 the menu. Items marked **decision** need the owner to choose before any code is written.
 
-Version: 2.6.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.7.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 Effort: **S** ≤ half a day · **M** 1–2 days · **L** ≥ 3 days · **XL** a project of its own.
 Items marked **✅ DONE** shipped in 2.3.0 and now have an assertion in `docs/STATUS.md`.
@@ -66,7 +66,7 @@ where the current build could lose someone's file or freeze their tab.
 
 | ID | Enhancement | Why | Effort | Risk | Owner | Verified by |
 |---|---|---|---|---|---|---|
-| D1 | **i18n: English, Hindi, Gujarati** (phase 6) | the fleet ships three languages; a2z ships one | M | low | a2z | assertion: every visible string comes from one table; `RANS_CTX`, `ZTIX`, `crc32` stay verbatim |
+| D1 | ✅ **DONE** — **i18n: English, Hindi, Gujarati** (phase 6) | the fleet ships three languages; a2z ships one | M | low | a2z | assertion: every visible string comes from one table; `RANS_CTX`, `ZTIX`, `crc32` stay verbatim |
 | D2 | ✅ **DONE** — **Table semantics in the report** — `<caption>`, `scope="col"`, a summary sentence | the block table is the densest thing in the app and is currently unlabelled for a screen reader | S | low | a2z | axe or manual screen-reader pass; assertion on `caption` and `scope` |
 | D3 | ✅ **DONE** — **Focus management after a run** — move focus to the results heading | a keyboard user has no idea anything happened | S | low | a2z | browser assertion: `document.activeElement` after processing |
 | D4 | **Live progress announcements** via `aria-live="polite"` | `role="status"` exists but only for the final line | S | low | a2z | browser assertion |
