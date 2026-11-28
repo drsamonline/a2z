@@ -15,6 +15,19 @@
 
 ![The app: hero, workspace and the file queue](docs/shot.png)
 
+## Documents
+
+| Document | What it answers |
+|---|---|
+| [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) | what CHCE is, the eight members, the boundaries, the licence strategy |
+| [`AGENT_PROMPT.md`](AGENT_PROMPT.md) | the build plan: phases 0–8, each with its exit test |
+| [`docs/STATUS.md`](docs/STATUS.md) | **what is done, what is left, and the evidence for each** |
+| [`docs/ENHANCEMENTS.md`](docs/ENHANCEMENTS.md) | **every enhancement on the menu, ranked, with effort, risk and owner** |
+| [`docs/ZIPTASTIC.md`](docs/ZIPTASTIC.md) | the CHCE v8 format as this reader implements it, and why the encoder is not here |
+| [`docs/COMPRESSION.md`](docs/COMPRESSION.md) | the engine: Compression Streams, fflate, and the store rule |
+| [`CHANGELOG.md`](CHANGELOG.md) | every release, with the assertion count at that tag |
+| [`SECURITY.md`](SECURITY.md) · [`PRIVACY.md`](PRIVACY.md) · [`NOTICE.md`](NOTICE.md) | the policy surface |
+
 ## What it does
 
 | Action | What happens |

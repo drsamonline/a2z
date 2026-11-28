@@ -3,6 +3,34 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.2.0 — 2026-11-29
+
+Two documents that say what is done and what is not, and the fleet nav finished
+everywhere.
+
+**`docs/STATUS.md`** — what is done (40 numbered capabilities, each with the file it lives
+in and the command that proves it), what is left (phases 6–8 and six operational items),
+and a section on browser capability that is *measured, not assumed*: a probe in the CI
+Chromium shows `CompressionStream` supports gzip, deflate and deflate-raw, and **not**
+brotli, zstd, lzma or xz. That is why C1 in the enhancements list is a decision rather
+than a task.
+
+**`docs/ENHANCEMENTS.md`** — 44 items across six tiers, each with effort, risk, the repo
+that owns it and how it would be verified. Includes a *rejected* table (porting rANS to
+JavaScript, a fake encode button, ZIP encryption, a CDN, auto-levelling without
+measurement) so they are not re-proposed, and an order-of-work table for "just proceed".
+
+**The fleet nav is now complete.** `a2z` was missing from `kosh`, `lexora` and
+`compfactory`; all three are fixed, so all eight members link each other. `lexora`'s nav
+was also missing `smlz` — it had drifted a member behind — and its upstream gained `smlz`
+while this was in flight, so the rebase conflict was resolved in favour of upstream's
+entry and only `a2z` was added by hand.
+
+**README** gained a Documents table, because `docs/` now holds five documents and nothing
+indexed them.
+
+94 assertions: 64 in `test-node.js`, 30 in `browser-check.js`.
+
 ## 2.1.1 — 2026-11-29
 
 The family has eight members, not five — and the previous entry said five, so this
