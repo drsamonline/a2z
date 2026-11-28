@@ -1187,6 +1187,17 @@ I18n.onChange(() => {
   if (drLastReport) renderDrReport(drLastReport, drLastReportName);
 });
 
+/* -------------------------------------------------------------- phase 7: offline */
+
+// A service worker is what makes a *reload* work with no network. It caches the app's own
+// files and nothing else; see sw.js and PRIVACY.md. Registration is skipped on file://
+// (where there is no scope to register in) and failure is not an error the user needs.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });
+  });
+}
+
 /* ---------------------------------------------------------------- start-up */
 
 I18n.setLang(I18n.detect());

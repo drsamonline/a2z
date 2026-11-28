@@ -4,7 +4,7 @@ An exhaustive list of what could be built next, ranked, with the effort, the ris
 repo that owns it, and how it would be verified. Nothing here is committed work; this is
 the menu. Items marked **decision** need the owner to choose before any code is written.
 
-Version: 2.8.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.9.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 Effort: **S** ≤ half a day · **M** 1–2 days · **L** ≥ 3 days · **XL** a project of its own.
 Items marked **✅ DONE** shipped in 2.3.0 and now have an assertion in `docs/STATUS.md`.

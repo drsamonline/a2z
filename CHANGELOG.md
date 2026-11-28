@@ -3,6 +3,35 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.9.0 — 2026-11-29
+
+Phase 7: a first visit is enough to run offline — and the test harness now proves it.
+
+**The service worker.** `sw.js` precaches the app's own files and serves them cache-first,
+refreshing in the background so an update lands on the next visit rather than the next
+release. It is scoped to this origin, refuses anything cross-origin, and caches **not one
+byte of the user's files** — there is no fetch in the app for them to reach. `PRIVACY.md`
+now says exactly that, in its own section: your files are still nothing, the app's own
+bytes are a cache.
+
+**The exit test the plan asked for.** "Load once, kill the network, reload" is now an
+assertion: the browser suite registers the worker, waits for it to activate, sets the
+browser offline, reloads, and checks that the workspace heading and the engine line are
+there. It is the difference between a claim and a test.
+
+**The harness had to change to test it.** A service worker cannot register through
+puppeteer's request interception — the script fetch fails with an unknown error. So
+`browser-check.js` now serves the repository from an in-process `http.createServer` on a
+random port instead of intercepting requests. That is closer to the real thing anyway: the
+"every request was served locally" assertion now watches a genuine server's traffic rather
+than a handler that answers everything.
+
+**What the cache does not do.** It does not make the app work from a `file://` URL — no
+service worker can — and the fallback to the main thread for compression is unchanged.
+
+211 assertions: 143 in `test-node.js`, 68 in `browser-check.js`, 60 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.8.0 — 2026-11-29
 
 Two workers instead of one, and the first coverage number this repository has.

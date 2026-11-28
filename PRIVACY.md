@@ -19,7 +19,18 @@ This is not a policy statement that needs to be taken on trust: the page loads e
 
 ## What is stored on your device
 
-Nothing that outlives the tab. Files you add stay in memory for as long as the page is open. There is no `localStorage`, no IndexedDB, no cookie and no service worker cache in this version. Closing or reloading the page discards the queue and every result.
+Two things, and neither is about you.
+
+**Your files: nothing.** A file you add stays in memory for as long as the tab is open.
+Closing or reloading the page discards the queue and every result. There is no
+`localStorage`, no IndexedDB and no cookie.
+
+**The app itself: a cache.** A service worker keeps a copy of this page's own files —
+the HTML, the stylesheet, the scripts, the two fonts, the icons — so that a reload works
+with no network at all. That cache contains no file you added, no name, no size, no
+digest, nothing derived from your work: it is the same bytes a first visit downloaded.
+Removing it in your browser's site settings leaves the app working exactly as before, just
+without offline reloads.
 
 ## Your files
 
@@ -31,7 +42,9 @@ The page links to the ziptastic and export-kit repositories. Opening one takes y
 
 ## Erasing
 
-Close the tab. Nothing persists.
+Close the tab for your files — they were never written anywhere. To clear the app cache as
+well, use your browser's site-data controls for this page, or the "clear site data" button
+in the developer tools.
 
 ## Children
 

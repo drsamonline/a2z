@@ -11,11 +11,11 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const http = require('node:http');
 const crypto = require('node:crypto');
 const puppeteer = require('/usr/lib/node_modules/puppeteer-core');
 
 const ROOT = __dirname;
-const ORIGIN = 'http://localhost/';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -98,21 +98,32 @@ async function main() {
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
   page.on('pageerror', error => pageErrors.push(error.message));
 
-  await page.setRequestInterception(true);
-  page.on('request', request => {
-    const url = new URL(request.url());
-    if (url.origin !== 'http://localhost') { failedRequests.push(request.url()); return request.abort(); }
+  // A real server, not request interception: a service worker cannot be registered
+  // through interception, and phase 7 has to be tested against the thing itself.
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost');
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
     const file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-      failedRequests.push(rel);
-      return request.respond({ status: 404, body: 'not found' });
+      response.writeHead(404, { 'content-type': 'text/plain' });
+      response.end('not found');
+      return;
     }
-    request.respond({
-      status: 200,
-      contentType: TYPES[path.extname(file)] || 'application/octet-stream',
-      body: fs.readFileSync(file)
+    response.writeHead(200, {
+      'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
+      // The service worker's own script must not be cached by the browser's HTTP cache,
+      // or a new version would never install.
+      'cache-control': rel === 'sw.js' ? 'no-cache' : 'no-store'
     });
+    response.end(fs.readFileSync(file));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  const ORIGIN = 'http://localhost:' + port + '/';
+
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin !== ORIGIN.replace(/\/$/, '')) failedRequests.push(request.url());
   });
 
   await page.goto(ORIGIN, { waitUntil: 'load' });
@@ -501,6 +512,35 @@ async function main() {
   ok('switching back restores English',
     (await page.$eval('[data-i18n="ws.title"]', el => el.textContent)) === englishTitle);
 
+  /* ---- P7: a first visit is enough to work offline ------------------------ */
+  console.log('\noffline');
+  // The service worker is registered on load; wait for it to take control, then drop the
+  // network and reload. Interception is switched off first: the point is to prove the
+  // *cache* answers, not this test harness.
+  const swReady = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 'unsupported';
+    const registration = await navigator.serviceWorker.ready;
+    return registration && registration.active ? 'active' : 'registered';
+  });
+  ok('a service worker takes control', swReady === 'active' || swReady === 'registered', swReady);
+
+  await new Promise(r => setTimeout(r, 500));
+  await page.setOfflineMode(true);
+  let offlineOk = false;
+  let offlineError = '';
+  try {
+    await page.reload({ waitUntil: 'load', timeout: 20000 });
+    await new Promise(r => setTimeout(r, 400));
+    offlineOk = await page.$eval('[data-i18n="ws.title"]', el => el.textContent.length > 0);
+  } catch (error) {
+    offlineError = error.message;
+  }
+  ok('the page reloads with the network off', offlineOk === true, offlineError);
+  const offlineEngine = offlineOk ? await page.$eval('#engine-line', el => el.textContent) : '';
+  ok('the compression engine still reports itself offline', /Compression Streams|fflate/.test(offlineEngine), offlineEngine);
+  await page.setOfflineMode(false);
+  await page.goto(ORIGIN, { waitUntil: 'load' });
+
   /* ---- the fleet nav ------------------------------------------------------ */
   console.log('\nthe CHCE fleet nav');
   const navLinks = await page.$$eval('.fleetnav a', els => els.map(el => el.getAttribute('href') || ''));
@@ -525,6 +565,7 @@ async function main() {
   await page.screenshot({ path: '/scratch/work/page.png', fullPage: true });
 
   await browser.close();
+  await new Promise(resolve => server.close(resolve));
   fs.rmSync(fixtures, { recursive: true, force: true });
 
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

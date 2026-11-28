@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.8.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.9.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -59,6 +59,8 @@ Version: 2.8.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 44 | Technical identifiers stay verbatim across a language switch | `i18n.js` | browser suite: *backend identifiers stay verbatim* |
 | 45 | **Two workers**, jobs round-robined; two files in flight | `engine.js`, `app.js` | browser suite: *four jobs all complete across the pool* |
 | 46 | **Coverage measured**: 95.2% statements over the three modules | c8, CI step | table below |
+| 47 | **Service worker**: a first visit is enough to reload offline | `sw.js` | browser suite: *the page reloads with the network off* |
+| 48 | The cache holds the app's bytes and nothing of the user's | `sw.js`, `PRIVACY.md` | `PRIVACY.md` § *What is stored on your device* |
 
 ### 1.2 Offline
 
@@ -120,10 +122,10 @@ Version: 2.8.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 143 | `node test-node.js` |
-| Headless Chromium | 65 | `node browser-check.js` |
+| Headless Chromium | 68 | `node browser-check.js` |
 | Cross-check vs engine | 60 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **208** | plus 60 fields and 3,000 mutations |
+| **Total assertions** | **211** | plus 60 fields and 3,000 mutations |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
@@ -137,7 +139,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 | Phase | What | Blocked by | Exit test defined |
 |---|---|---|---|
 | ~~6~~ | ~~i18n — English, Hindi, Gujarati~~ | **done** in 2.7.0 | browser suite: 8 assertions |
-| 7 | Service worker, so one visit is enough to run offline | nothing | yes |
+| ~~7~~ | ~~Service worker, so one visit is enough to run offline~~ | **done** in 2.9.0 | browser suite: offline reload |
 | 8 | Payload verification (per-block SHA-256) | a WebAssembly build of `ziptastic` | yes — and explicitly conditional |
 
 ### 2.2 Operational items
@@ -149,6 +151,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 | ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
 | ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |
 | O5 | ~~No assertion for minify or PDF~~ | **done** — both have one; audio still has none (it needs a decodable fixture) | — |
+| O8 | Audio has no automated assertion | needs a decodable fixture committed | the path is exercised by hand |
 | O7 | ~~The worker pool is one worker~~ | **done** — two, capped by `hardwareConcurrency` | — |
 | ~~O6~~ | ~~No stated input ceilings~~ | **done** — 250 MB / 750 MB / 500 MB, stated and enforced | `LIMITS` in `app.js` |
 

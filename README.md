@@ -5,7 +5,7 @@
 <p>
   <a href="https://drsamonline.github.io/a2z/"><img alt="live: online" src="docs/assets/badge-live.svg"></a>
   <a href="https://github.com/drsamonline/a2z/actions/workflows/test.yml"><img alt="build: green" src="docs/assets/badge-build.svg"></a>
-  <img alt="tests: 208 assertions" src="docs/assets/badge-tests.svg">
+  <img alt="tests: 211 assertions" src="docs/assets/badge-tests.svg">
   <a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
   <img alt="offline: no network" src="docs/assets/badge-offline.svg">
   <img alt="runtime deps: 0 CDN" src="docs/assets/badge-deps.svg">
@@ -158,7 +158,7 @@ Two suites, no framework, no install:
 
 ```bash
 node test-node.js        # 143 assertions — the reader, the engine, and four streams the engine wrote
-node browser-check.js    # 65 assertions — the page, driven in headless Chromium
+node browser-check.js    # 68 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
 
 # with a ziptastic binary to hand, the strongest check there is:
@@ -209,6 +209,7 @@ styles/app.css      Tailwind, built once and committed (scripts/build-styles.sh)
 app.js              the UI
 compression.js      the engine: gzip, deflate, ZIP, unzip, repack
 worker.js           that engine, off the main thread
+sw.js               the offline cache — the app's bytes, never yours
 engine.js           the main-thread client: one job at a time, progress, cancel
 dr-inspect.js       the CHCE v8 reader
 vendor/             export-kit, fflate, pdf-lib — all vendored, read-only

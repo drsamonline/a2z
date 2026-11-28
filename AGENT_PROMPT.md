@@ -91,8 +91,10 @@ phase table in `README.md` after every phase, and commit as
   a switcher, `?lang=`, and an assertion that `RANS_CTX`, `ZTIX` and `crc32` survive a
   language switch. The report's long diagnostic sentences stay English on purpose — they
   quote the format spec.
-- **7 — a service worker**, so a first visit is enough to run offline. Exit test: load
-  once, kill the network, reload, and both suites still pass.
+- ~~**7 — a service worker.**~~ **Done in 2.9.0**: `sw.js` precaches the app, serves
+  cache-first with a background refresh, and caches nothing of the user's. The exit test is
+  an assertion: the browser suite registers the worker, goes offline, reloads, and checks
+  the page came back.
 - **8 — payload verification**, *only if* a WebAssembly build of `ziptastic` ever ships.
   Then, and only then, a `.dr` payload can be decoded and its per-block SHA-256 checked.
   Until a build exists, this phase must not be attempted in JavaScript.
@@ -114,7 +116,7 @@ phase table in `README.md` after every phase, and commit as
 
 ```bash
 node test-node.js        # 143 assertions — the reader, the engine, byte arithmetic
-node browser-check.js    # 65 assertions — the page, driven in headless Chromium
+node browser-check.js    # 68 assertions — the page, driven in headless Chromium
 ```
 
 Both must pass before a commit is called done. The numbers above are the counts the
