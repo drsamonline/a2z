@@ -68,10 +68,11 @@ jobs:
         run: npm install --no-save --no-fund --no-audit axe-core@4
       - name: Accessibility
         run: node scripts/a11y-check.js
-      - name: Badges are not stale
+      - name: Badges and counts are not stale
         run: |
           python3 scripts/badges.py
-          git diff --exit-code docs/assets/ || {
-            echo "docs/assets/badge-*.svg do not match the counts. Commit the regenerated badges." >&2
+          git diff --exit-code docs/assets/ README.md AGENT_PROMPT.md || {
+            echo "badges or the counts in README.md / AGENT_PROMPT.md do not match the suites." >&2
+            echo "Run python3 scripts/badges.py and commit the result." >&2
             exit 1
           }

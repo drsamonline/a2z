@@ -684,6 +684,40 @@ async function main() {
   await page.evaluate(() => { document.querySelector('#dr-report').scrollIntoView(); });
   await page.screenshot({ path: '/scratch/work/page.png', fullPage: true });
 
+  /* ---- the USB-stick claim: the same page from file:// -------------------- */
+  console.log('\nfrom a file:// URL');
+  const filePage = await browser.newPage();
+  const fileErrors = [];
+  filePage.on('pageerror', error => fileErrors.push(error.message));
+  filePage.on('console', message => { if (message.type() === 'error') fileErrors.push('console: ' + message.text()); });
+  await filePage.goto('file://' + path.join(ROOT, 'index.html'), { waitUntil: 'load' });
+  await new Promise(r => setTimeout(r, 600));
+
+  ok('the page loads from disk with no errors', fileErrors.length === 0, fileErrors.slice(0, 2).join(' | '));
+  const fileState = await filePage.evaluate(() => ({
+    engine: Engine.available(),
+    compression: Compression.describe(),
+    reader: typeof DrInspect === 'object',
+    tools: document.querySelectorAll('.tool-pick').length
+  }));
+  // No worker can be created from file:// — that is the fallback path, exercised for real.
+  ok('no worker on file://, so the main-thread fallback is used', fileState.engine === false, String(fileState.engine));
+  ok('the compression engine is still there', /Compression Streams|fflate/.test(fileState.compression), fileState.compression);
+  ok('the reader and the tools are still there', fileState.reader === true && fileState.tools >= 8, JSON.stringify(fileState));
+
+  const fileWork = path.join(fixtures, 'from-disk.txt');
+  fs.writeFileSync(fileWork, 'a2z '.repeat(3000));
+  await (await filePage.$('#file-input')).uploadFile(fileWork);
+  await filePage.select('#action-select', 'gzip');
+  await new Promise(r => setTimeout(r, 150));
+  await filePage.click('#process-button');
+  await filePage.waitForFunction(() => document.querySelectorAll('#results .save-one, #results .bg-red-50').length > 0, { timeout: 20000 });
+  const fileResult = await filePage.$eval('#results', el => el.textContent);
+  ok('a file compresses from a file:// page', /from-disk\.txt\.gz/.test(fileResult) && /smaller/.test(fileResult), fileResult.slice(0, 120));
+  ok('no errors were raised by the work either', fileErrors.length === 0, fileErrors.slice(0, 2).join(' | '));
+  fs.unlinkSync(fileWork);
+  await filePage.close();
+
   await browser.close();
   await new Promise(resolve => server.close(resolve));
   fs.rmSync(fixtures, { recursive: true, force: true });

@@ -18,7 +18,9 @@
 
 'use strict';
 
-const VERSION = 'a2z-v2.9.0';
+// Bumped with the app version. `test-node.js` asserts it matches VERSION, because a cache
+// name that never changes is a cache that never invalidates on a version bump.
+const VERSION = 'a2z-v2.18.0';
 const APP = [
   './',
   'index.html',

@@ -131,6 +131,31 @@ function buildStream(options) {
 
 const webSha = bytes => Promise.resolve(sha256(bytes));
 
+/* --------------------------------------------------------------- consistency */
+
+function consistencySection() {
+  section('the repository agrees with itself');
+  // The service worker's cache name must follow the version, or a release ships the old
+  // cache forever. This is the kind of constant nobody remembers to bump.
+  const swSource = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
+  const appVersion = fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim();
+  const cacheMatch = swSource.match(/const VERSION = 'a2z-v([0-9.]+)'/);
+  ok('sw.js declares a cache version', !!cacheMatch, swSource.slice(0, 80));
+  equal('the cache version is the app version', cacheMatch && cacheMatch[1], appVersion);
+
+  // The badge and the README are both *generated* — comparing them to each other would
+  // prove nothing. `scripts/badges.py` writes both from one run, and the CI step diffs the
+  // result, which is where staleness is caught. Here we only assert they exist and carry a
+  // number, so a hand-edit that removes one is noticed.
+  const readme = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
+  const badge = fs.readFileSync(path.join(__dirname, 'docs', 'assets', 'badge-tests.svg'), 'utf8');
+  const badgeCount = badge.match(/aria-label="tests: (\d+) assertions"/);
+  ok('the tests badge states a count', !!badgeCount, badge.slice(0, 120));
+  ok('the README carries the same alt text', /alt="tests: \d+ assertions"/.test(readme));
+  ok('the README quotes a command for each suite',
+    /node test-node\.js\s+# \d+ assertions/.test(readme) && /node browser-check\.js\s+# \d+ assertions/.test(readme));
+}
+
 /* ------------------------------------------------------------------- i18n */
 
 global.self = global;
@@ -629,6 +654,7 @@ async function main() {
   ok('the engine reports what it is', /fflate|Compression Streams/.test(Compression.describe()), Compression.describe());
 
   i18nSection();
+  consistencySection();
 
   /* ------------------------------------------------------------------- result */
   console.log('\n' + passed + ' passed, ' + failed + ' failed');

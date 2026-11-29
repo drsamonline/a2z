@@ -148,7 +148,33 @@ def main():
         colour = PURPLE
     badge("build", "build", build_value, colour)
 
+    # The counts appear in three places that must agree: the badge, the README's alt text
+    # and command comments, and the same comments in AGENT_PROMPT.md. Writing all of them
+    # from one run is the only way they stay in step — hand-syncing them is what let
+    # VERSION drift for fifteen releases.
+    rewritten = []
+    for path, node_count, browser_count in (
+        ("README.md", node_count, browser_count),
+        ("AGENT_PROMPT.md", node_count, browser_count),
+    ):
+        full = os.path.join(ROOT, path)
+        if not os.path.exists(full):
+            continue
+        with open(full, encoding="utf-8") as handle:
+            text = handle.read()
+        before = text
+        text = re.sub(r'alt="tests: \d+ assertions"', 'alt="tests: %d assertions"' % total, text)
+        text = re.sub(r'(node test-node\.js\s+# )\d+( assertions)', r'\g<1>%d\g<2>' % node_count, text)
+        if browser_count:
+            text = re.sub(r'(node browser-check\.js\s+# )\d+( assertions)', r'\g<1>%d\g<2>' % browser_count, text)
+        if text != before:
+            with open(full, "w", encoding="utf-8") as handle:
+                handle.write(text)
+            rewritten.append(path)
+
     print("badges written to docs/assets/")
+    if rewritten:
+        print("counts rewritten in: " + ", ".join(rewritten))
     print("  tests   %s" % tests_value)
     print("  licence %s" % licence)
     print("  deps    %d CDN" % len(external))

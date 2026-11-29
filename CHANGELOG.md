@@ -3,6 +3,40 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.19.0 — 2026-11-29
+
+Two constants that had drifted, and the USB-stick claim turned into a test.
+
+**`VERSION` said 2.3.0.** It has said 2.3.0 since the release that set it — fifteen releases
+ago. Every changelog entry since named a version the file did not. The new consistency
+section in `test-node.js` compares the file against `sw.js`'s cache name and against the
+tests badge in the README, so a release that forgets to bump it now fails.
+
+**`sw.js` cached as `a2z-v2.9.0`.** A cache name that never changes is a cache that never
+invalidates on a version bump. It is `a2z-v2.18.0` now — and the assertion is what keeps the
+two together, because neither is something anyone remembers to update.
+
+**"Works from a USB stick" is now a test.** The browser suite opens the same page from
+`file://`, which is the one path where a worker cannot be created:
+
+| check | result |
+|---|---|
+| the page loads from disk | 0 errors |
+| a worker can be created | **no** — the main-thread fallback is used, as designed |
+| the compression engine is still there | yes |
+| a file compresses from a `file://` page | `from-disk.txt.gz`, smaller |
+| errors raised by the work | 0 |
+
+That is the difference between a claim in a README and a claim with a command behind it.
+
+**And the counts are now generated, not typed.** `scripts/badges.py` writes the badge, the
+README's alt text and both command comments in `README.md` and `AGENT_PROMPT.md` from one
+run, and CI diffs all of them. Hand-syncing those numbers every release is what let `VERSION`
+sit at 2.3.0 for fifteen of them.
+
+299 assertions: 205 in `test-node.js`, 94 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations.
+
 ## 2.18.0 — 2026-11-29
 
 Phase 6 was declared done while half the page was still English. Now it is not.

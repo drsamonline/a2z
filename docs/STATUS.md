@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.18.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.19.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -72,6 +72,10 @@ Version: 2.18.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 57 | **Zero axe violations** (WCAG 2.1 AA + best practice) | `scripts/a11y-check.js`, CI | `node scripts/a11y-check.js` |
 | 58 | Drop zones are `<label for>`, not nested interactives | `index.html` | browser suite: 3 assertions |
 | 59 | The fixtures regenerate byte-identically; CI fails if they drift | `scripts/make-fixtures.sh`, CI | `git diff --exit-code tests/fixtures` |
+| 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
+| 61 | `VERSION`, the service-worker cache name and the badge agree; the counts are generated | `test-node.js`, `scripts/badges.py` | `node test-node.js` consistency section |
+| 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
+| 61 | `VERSION`, the service-worker cache name and the badge agree | `test-node.js` consistency section | `node test-node.js` |
 
 ### 1.2 Offline
 
@@ -135,12 +139,12 @@ Version: 2.18.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 200 | `node test-node.js` |
-| Headless Chromium | 88 | `node browser-check.js` |
+| Node | 205 | `node test-node.js` |
+| Headless Chromium | 94 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **288** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **299** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
@@ -169,6 +173,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 | ~~O5~~ | ~~No assertion for minify, PDF or audio~~ | **done** — all three have one | — |
 | ~~O8~~ | ~~Audio has no automated assertion~~ | **done** — the suite builds its own WAV | browser suite: 3 audio assertions |
 | O7 | ~~The worker pool is one worker~~ | **done** — two, capped by `hardwareConcurrency` | — |
+| O9 | ~~`VERSION` drifted~~ | **done** — 2.3.0 for fifteen releases, now asserted against `sw.js` and the badge | — |
 | ~~O6~~ | ~~No stated input ceilings~~ | **done** — 250 MB / 750 MB / 500 MB, stated and enforced | `LIMITS` in `app.js` |
 
 ### 2.3 Browser capability, measured not assumed
