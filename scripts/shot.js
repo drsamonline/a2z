@@ -15,7 +15,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const puppeteer = require('/usr/lib/node_modules/puppeteer-core');
+const { launch: launchBrowser } = require('./browser.js');
 
 const ROOT = path.dirname(__dirname);
 const TYPES = {
@@ -91,11 +91,7 @@ async function main() {
   fs.mkdirSync(path.dirname(fixturePath), { recursive: true });
   fs.writeFileSync(fixturePath, fixture());
 
-  const browser = await puppeteer.launch({
-    executablePath: '/usr/local/bin/chromium',
-    headless: 'shell',
-    args: ['--no-sandbox', '--disable-dev-shm-usage']
-  });
+  const browser = await launchBrowser();
 
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 2 });

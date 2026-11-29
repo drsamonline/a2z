@@ -3,6 +3,32 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.20.0 — 2026-11-29
+
+The CI workflow had never passed, and Pages was already live.
+
+**CI was failing on every push, three runs in a row.** I had been writing "in CI" about
+gates that had never gone green. Two causes, both mine:
+
+| job | failure | cause |
+|---|---|---|
+| `browser` | `Cannot find module '/usr/lib/node_modules/puppeteer-core'` | the sandbox's absolute path was baked into `browser-check.js` — a script that only runs where it was written |
+| `cross-check` | `not executable: ./ziptastic-*-linux-x86_64` | `ZT=./ziptastic-*` does not glob: a variable assignment is not word-split |
+
+**Fixed properly.** `scripts/browser.js` resolves Puppeteer and Chromium in order — the
+full `puppeteer` package (what CI installs), `puppeteer-core`, then the sandbox's system
+copy — and takes the browser from `PUPPETEER_EXECUTABLE_PATH`, then `/usr/local/bin/chromium`,
+then whatever Puppeteer downloaded. All three browser scripts use it, so the same file runs
+on a runner and here. The workflow resolves the engine binary once and passes the path.
+
+**Pages is live.** `https://drsamonline.github.io/a2z/` — status `built`, source `main` / `/`,
+HTTPS enforced. The Pages deployment has succeeded on every push; the earlier "needs your
+click" was wrong, because the sandbox cannot reach `github.io` to check, and I read the
+API's 404 from before it was enabled as if it were still current. It is not.
+
+299 assertions: 205 in `test-node.js`, 94 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations.
+
 ## 2.19.0 — 2026-11-29
 
 Two constants that had drifted, and the USB-stick claim turned into a test.

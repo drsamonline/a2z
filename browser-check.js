@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
-const puppeteer = require('/usr/lib/node_modules/puppeteer-core');
+const { launch: launchBrowser } = require('./scripts/browser.js');
 
 const ROOT = __dirname;
 
@@ -83,11 +83,7 @@ async function main() {
   const drFile = path.join(fixtures, 'sample.dr');
   fs.writeFileSync(drFile, buildStream());
 
-  const browser = await puppeteer.launch({
-    executablePath: '/usr/local/bin/chromium',
-    headless: 'shell',
-    args: ['--no-sandbox', '--disable-dev-shm-usage']
-  });
+  const browser = await launchBrowser();
 
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 1000 });

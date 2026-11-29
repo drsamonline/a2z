@@ -45,7 +45,11 @@ jobs:
           node scripts/cross-check.js ./ziptastic-*-linux-x86_64
       - name: The fixtures are what the engine produces today
         run: |
-          ZT=./ziptastic-*-linux-x86_64 ./scripts/make-fixtures.sh
+          # `ZT=./ziptastic-*` does not glob: a variable assignment is not word-split, so
+          # the script received the literal pattern and refused it. Resolve it first.
+          ZT="$(ls ziptastic-*-linux-x86_64 | head -1)"
+          chmod +x "$ZT"
+          ZT="$ZT" ./scripts/make-fixtures.sh
           git diff --exit-code tests/fixtures || {
             echo "tests/fixtures do not match a fresh run of make-fixtures.sh" >&2
             exit 1
@@ -58,14 +62,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install Chromium for the browser suite
+      - name: Install Puppeteer and a Chromium for the browser suite
         run: |
-          npm install --no-save puppeteer@24
+          npm install --no-save --no-fund --no-audit puppeteer@24 axe-core@4
           npx puppeteer browsers install chrome-headless-shell
       - name: Drive the page in headless Chromium
         run: node browser-check.js
-      - name: Install axe-core for the accessibility audit
-        run: npm install --no-save --no-fund --no-audit axe-core@4
       - name: Accessibility
         run: node scripts/a11y-check.js
       - name: Badges and counts are not stale

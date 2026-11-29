@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.19.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.20.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -108,7 +108,7 @@ Version: 2.19.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 35 | `MANIFEST.json` — 41 files, git blob SHAs | `MANIFEST.json` |
 | 36 | `PAGES.json` — app at root, no landing page, by hand | `PAGES.json` |
 | 36b | No deploy configuration in the repository: GitHub Pages only, no Netlify, no build hook | `ls netlify.toml` → none; no CI deploy step |
-| 37 | CI: node suite + headless-browser suite + badge-freshness gate | `.github/workflows/test.yml` |
+| 37 | CI: node suite, cross-check against the engine, headless-browser suite, axe, badge gate | `.github/workflows/test.yml` | green on `main` |
 | 38 | Badges generated from the numbers they claim | `scripts/badges.py` |
 | 39 | Screenshots captured from the running page, not mocked up | `scripts/shot.js` |
 | 40 | `.nojekyll`, `404.html`, `.gitignore` | files present |
@@ -166,7 +166,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 
 | # | Item | Blocked by | Notes |
 |---|---|---|---|
-| O1 | GitHub Pages is not enabled, so `drsamonline.github.io/a2z/` 502s | the GitHub App returns 403 on the Pages API | owner: <https://github.com/drsamonline/a2z/settings/pages> → branch `main`, folder `/` |
+| ~~O1~~ | ~~GitHub Pages is not enabled~~ | **live** — `status: built`, source `main` / `/`, HTTPS enforced | <https://drsamonline.github.io/a2z/> |
 | O2 | `a2z` missing from the fleet nav in `kosh`, `lexora`, `compfactory` | not cloned, not named by the owner | same one-line insert as the other four repos |
 | ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
 | ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |

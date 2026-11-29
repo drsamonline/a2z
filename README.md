@@ -225,6 +225,7 @@ Nothing is built at runtime. `index.html` plus its files is the app; open it fro
 server, or from a USB stick.
 
 Deployed on GitHub Pages only — branch `main`, folder `/`, no build step and no other host.
+Live at **https://drsamonline.github.io/a2z/**.
 The source is the download: `git clone https://github.com/drsamonline/a2z.git`.
 
 ## Licence

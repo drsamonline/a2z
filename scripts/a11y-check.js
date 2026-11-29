@@ -48,7 +48,7 @@ async function main() {
     console.error('axe-core not found. Run: npm install --no-save --no-fund --no-audit axe-core@4');
     process.exit(2);
   }
-  const puppeteer = require('/usr/lib/node_modules/puppeteer-core');
+  const { launch: launchBrowser } = require('./browser.js');
   const axeSource = fs.readFileSync(axePath, 'utf8');
 
   const server = http.createServer((request, response) => {
@@ -65,11 +65,7 @@ async function main() {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://localhost:' + server.address().port + '/';
 
-  const browser = await puppeteer.launch({
-    executablePath: '/usr/local/bin/chromium',
-    headless: 'shell',
-    args: ['--no-sandbox', '--disable-dev-shm-usage']
-  });
+  const browser = await launchBrowser();
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900 });
   await page.goto(origin, { waitUntil: 'load' });
