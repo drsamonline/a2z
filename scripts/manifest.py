@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """manifest.py — regenerate MANIFEST.json, or check it is current.
 
+The manifest describes what ships, not how the repository is built: the CI workflow is
+deliberately not in it, so a Dependabot bump of an action does not read as a stale app.
+
     python3 scripts/manifest.py          # rewrite it
     python3 scripts/manifest.py --check   # compare, exit 1 if stale (CI uses this)
 
@@ -35,7 +38,8 @@ TRACKED = [
     "tests/fixtures/split-001.dr", "tests/fixtures/split-002.dr", "tests/fixtures/split-003.dr",
     "tests/fixtures/sfx.dr",
     "404.html", "tailwind.config.js", "test-node.js", "browser-check.js",
-    ".github/workflows/test.yml", "PAGES.json", ".nojekyll",
+    "scripts/browser.js",
+    "PAGES.json", ".nojekyll",
 ]
 
 

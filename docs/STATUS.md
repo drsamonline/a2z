@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.20.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.20.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -108,7 +108,7 @@ Version: 2.20.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 35 | `MANIFEST.json` — 41 files, git blob SHAs | `MANIFEST.json` |
 | 36 | `PAGES.json` — app at root, no landing page, by hand | `PAGES.json` |
 | 36b | No deploy configuration in the repository: GitHub Pages only, no Netlify, no build hook | `ls netlify.toml` → none; no CI deploy step |
-| 37 | CI: node suite, cross-check against the engine, headless-browser suite, axe, badge gate | `.github/workflows/test.yml` | green on `main` |
+| 37 | CI: node suite, cross-check against the engine, headless-browser suite, axe, badge gate | `.github/workflows/test.yml` | **green on `main`** — four sandbox-only paths fixed to get there |
 | 38 | Badges generated from the numbers they claim | `scripts/badges.py` |
 | 39 | Screenshots captured from the running page, not mocked up | `scripts/shot.js` |
 | 40 | `.nojekyll`, `404.html`, `.gitignore` | files present |

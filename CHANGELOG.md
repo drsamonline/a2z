@@ -3,6 +3,33 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.20.1 — 2026-11-29
+
+CI is green on `main`, and the two Dependabot pull requests were failing for a real reason.
+
+**The four failures, in the order they surfaced.** Each one was hidden behind the last, so
+fixing the first simply revealed the second:
+
+| # | job | failure | cause |
+|---|---|---|---|
+| 1 | browser | `Cannot find module '/usr/lib/node_modules/puppeteer-core'` | the sandbox's absolute path, baked into the script |
+| 2 | cross-check | `not executable: ./ziptastic-*-linux-x86_64` | `ZT=./ziptastic-*` does not glob — an assignment is not word-split |
+| 3 | browser | `Cannot find module '/scratch/work/repo/dr-inspect.js'` | another absolute path, inside the fixture builder |
+| 4 | cross-check | `ziptastic-1.4.5-linux-x86_64: command not found` | a relative `ZT` without `./` — the shell does not search the current directory |
+
+All four are the same mistake in different clothes: **a script that only runs where it was
+written.** `scripts/browser.js` now resolves Puppeteer and Chromium wherever they are;
+`make-fixtures.sh` makes a relative `ZT` absolute; the fixture builder requires its module
+by path, not by the sandbox's.
+
+**Dependabot was right to fail.** Both PRs edit `.github/workflows/test.yml`, which was in
+`MANIFEST.json` — so the manifest went stale the moment an action version changed. The
+manifest describes what *ships*, not how the repository is built; the workflow is out of it
+now, and a version bump no longer reads as a stale app.
+
+205 assertions in `test-node.js`, 94 in `browser-check.js` — both green on a runner, for the
+first time.
+
 ## 2.20.0 — 2026-11-29
 
 The CI workflow had never passed, and Pages was already live.
