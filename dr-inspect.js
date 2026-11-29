@@ -224,6 +224,83 @@
     };
   }
 
+  /* B2 — `ziptastic c --split-size N` writes out.001, out.002, … Each part is a slice of
+   * one already-compressed stream, followed by a 16-byte footer:
+   *
+   *     u32 index | u32 count | u32 total stream length | "ZS01"
+   *
+   * The footer is what tells a part apart from a truncated download, so it is read rather
+   * than guessed at. A part on its own is not a stream, and `cat`ing the files together is
+   * wrong — the footers land in the middle. They are reassembled by payload, in index
+   * order, and the result must be exactly `total stream length` bytes. */
+  var PART_MAGIC = [0x5a, 0x53, 0x30, 0x31]; // "ZS01"
+  var PART_FOOTER = 16;
+
+  function readPart(input) {
+    var bytes = toBytes(input);
+    if (bytes.length <= PART_FOOTER) return null;
+    var footerAt = bytes.length - PART_FOOTER;
+    if (!matches(bytes, footerAt + 12, PART_MAGIC)) return null;
+    return {
+      index: u32(bytes, footerAt),
+      count: u32(bytes, footerAt + 4),
+      totalSize: u32(bytes, footerAt + 8),
+      payload: bytes.subarray(0, footerAt),
+      byteLength: bytes.length
+    };
+  }
+
+  /* Reassemble a set. Returns the stream bytes, or a reason it cannot be done — a missing
+   * part, a duplicate, or a total that does not add up. */
+  function reassemble(inputs) {
+    var parts = [];
+    for (var i = 0; i < inputs.length; i++) {
+      var part = readPart(inputs[i]);
+      if (part) parts.push(part);
+    }
+    if (!parts.length) return { ok: false, reason: 'none of these files carries a ZS01 part footer' };
+
+    var count = parts[0].count;
+    var mismatched = parts.filter(function (part) { return part.count !== count; });
+    if (mismatched.length) {
+      return { ok: false, reason: 'the parts disagree about how many there are: ' +
+        parts.map(function (part) { return part.index + '/' + part.count; }).join(', ') };
+    }
+
+    parts.sort(function (a, b) { return a.index - b.index; });
+    var seen = {};
+    for (var j = 0; j < parts.length; j++) {
+      if (seen[parts[j].index]) return { ok: false, reason: 'part ' + (parts[j].index + 1) + ' appears twice' };
+      seen[parts[j].index] = true;
+    }
+    var missing = [];
+    for (var k = 0; k < count; k++) if (!seen[k]) missing.push(k + 1);
+    if (missing.length) {
+      return {
+        ok: false,
+        count: count,
+        present: parts.length,
+        missing: missing,
+        reason: 'part ' + (missing[0]) + ' of ' + count + ' is missing' +
+          (missing.length > 1 ? ' (and ' + (missing.length - 1) + ' more)' : '') +
+          ' — a split archive needs every part.'
+      };
+    }
+
+    var total = parts.reduce(function (sum, part) { return sum + part.payload.length; }, 0);
+    var expected = parts[0].totalSize;
+    if (total !== expected) {
+      return { ok: false, reason: 'the payloads add up to ' + total + ' bytes but the footer says ' + expected };
+    }
+    var joined = new Uint8Array(total);
+    var at = 0;
+    parts.forEach(function (part) {
+      joined.set(part.payload, at);
+      at += part.payload.length;
+    });
+    return { ok: true, bytes: joined, count: count, parts: parts };
+  }
+
   /* Parse a .dr file. Returns a report; never throws for a malformed stream — the
    * failure lands in `error` so the UI can print it. */
   function parse(input) {
@@ -340,10 +417,24 @@
             'Layer 0 shrank ' + trueSize.value + ' → ' + original.value + ' bytes (' +
               (trueSize.value ? ((1 - original.value / trueSize.value) * 100).toFixed(1) + '% smaller' : 'n/a') + ')');
 
+      // A lone part of a split set is not a stream: say so, with the part's own footer as
+      // evidence, rather than failing at the offset arithmetic with a nonsense number.
+      var asPart = readPart(bytes);
+      if (asPart) {
+        report.splitPart = asPart;
+        report.error = 'This is part ' + (asPart.index + 1) + ' of ' + asPart.count +
+          ' of a split archive (' + asPart.byteLength + ' bytes each, ' + asPart.totalSize +
+          ' bytes when joined). A part on its own is not a stream, and joining them with cat ' +
+          'is wrong — each part ends with a 16-byte ZS01 footer. Drop all ' + asPart.count +
+          ' parts here and they will be reassembled in order.';
+        return report;
+      }
+
       // ---- trailer, located from the end without parsing a block -------------------
       if (bytes.length < start + headerLength + 4) throw new Error('truncated: no room for a trailer');
       var tailOk = matches(bytes, bytes.length - 4, TRAILER_TAIL);
-      check('trailer tail', tailOk, tailOk ? '"ZTOX" closes the stream' : '"ZTOX" is missing — the stream is truncated inside its offset table, or is not v8');
+      check('trailer tail', tailOk, tailOk ? '"ZTOX" closes the stream' :
+        '"ZTOX" is missing — the file is incomplete: a download that stopped early, or the first part of a split archive whose ZS01 footer was stripped');
 
       var countWidth = varintLength(blockCount.value);
       var trailerStart = bytes.length - 4 - 8 * blockCount.value - 32 - countWidth - 4;
@@ -491,6 +582,8 @@
 
   return {
     parse: parse,
+    readPart: readPart,
+    reassemble: reassemble,
     verify: verify,
     manifestBytes: manifestBytes,
     readVarint: readVarint,

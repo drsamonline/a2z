@@ -68,16 +68,39 @@ function parseInfo(text) {
 }
 
 const files = fs.readdirSync(fixtureDir).filter(name => name.endsWith('.dr')).sort();
-if (!files.length) {
+
+// A split part is not a stream, so the engine refuses it — correctly. The parts are
+// reassembled here and the joined stream is what gets compared.
+const cases = [];
+const partFiles = [];
+for (const file of files) {
+  const bytes = new Uint8Array(fs.readFileSync(path.join(fixtureDir, file)));
+  if (DrInspect.readPart(bytes)) partFiles.push({ file, bytes });
+  else cases.push({ label: file, bytes });
+}
+if (partFiles.length) {
+  const joined = DrInspect.reassemble(partFiles.map(part => part.bytes));
+  if (!joined.ok) {
+    console.error('the split parts do not reassemble: ' + joined.reason);
+    process.exit(1);
+  }
+  cases.push({ label: partFiles.length + ' split parts, reassembled', bytes: joined.bytes });
+}
+
+if (!cases.length) {
   console.error('no .dr fixtures in ' + fixtureDir);
   process.exit(2);
 }
 
-for (const file of files) {
-  const full = path.join(fixtureDir, file);
+for (const item of cases) {
+  const file = item.label;
   console.log('\n' + file);
-  const info = parseInfo(execFileSync(binary, ['info', full], { encoding: 'utf8' }));
-  const report = DrInspect.parse(new Uint8Array(fs.readFileSync(full)));
+  // The engine reads a file, not a buffer, so the reassembled stream goes to a temp path.
+  const tmp = path.join(require('node:os').tmpdir(), 'a2z-cross-check-' + process.pid + '.dr');
+  fs.writeFileSync(tmp, item.bytes);
+  const info = parseInfo(execFileSync(binary, ['info', tmp], { encoding: 'utf8' }));
+  fs.unlinkSync(tmp);
+  const report = DrInspect.parse(item.bytes);
 
   if (report.error) {
     failed++;

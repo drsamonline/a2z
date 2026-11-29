@@ -63,6 +63,11 @@ mkdir -p tests/fixtures
 "$ZT" c "$WORK/prose.txt" --max-ratio -o tests/fixtures/max-ratio.dr --force
 # A real image, for a backend choice the reader has to name.
 "$ZT" c "$WORK/gradient.png" -o tests/fixtures/png.dr --force
+# A split set: three parts of one stream, each with a 16-byte ZS01 footer.
+"$ZT" c "$WORK/prose.txt" --split-size 4K -o "$WORK/split.dr" --force
+cp "$WORK"/split.dr.001 tests/fixtures/split-001.dr
+cp "$WORK"/split.dr.002 tests/fixtures/split-002.dr
+cp "$WORK"/split.dr.003 tests/fixtures/split-003.dr
 
 for f in tests/fixtures/*.dr; do
   printf '%-40s %s bytes\n' "$f" "$(wc -c < "$f")"

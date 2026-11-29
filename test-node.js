@@ -319,6 +319,36 @@ async function main() {
   equal('both flags are named', maxRatio.header.flagList.map(f => f.name).join(', '), 'coarse index, max ratio');
   ok('a stream with two flags is not reported as failing', maxRatio.ok);
 
+  // B2 — a split set: three parts, each ending in a ZS01 footer, reassembled in order.
+  const partFiles = ['split-001.dr', 'split-002.dr', 'split-003.dr'];
+  const partBytes = partFiles.map(name => new Uint8Array(fs.readFileSync(path.join(FIXTURES, name))));
+  const first = DrInspect.readPart(partBytes[0]);
+  equal('a part footer is read', first && first.index, 0);
+  equal('the part count is read', first && first.count, 3);
+  equal('the joined size is read', first && first.totalSize, 8670);
+
+  const lonePart = DrInspect.parse(partBytes[0]);
+  ok('a lone part is refused with its position named', /part 1 of 3/.test(lonePart.error || ''), lonePart.error || '');
+  ok('a lone part is not parsed as a stream', lonePart.blocks.length === 0);
+
+  const reassembled = DrInspect.reassemble(partBytes);
+  ok('three parts reassemble', reassembled.ok, reassembled.reason || '');
+  equal('the reassembled length is the footer\'s total', reassembled.bytes.length, 8670);
+  // The parts are slices of the same stream prose.dr holds, so reassembly must reproduce it
+  // byte for byte — that is the strongest possible check on the reassembly itself.
+  const whole = new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'prose.dr')));
+  ok('reassembly reproduces the whole archive byte for byte', Buffer.compare(Buffer.from(reassembled.bytes), Buffer.from(whole)) === 0);
+
+  const joinedReport = DrInspect.parse(reassembled.bytes);
+  ok('the reassembled stream parses and verifies', !joinedReport.error && (await DrInspect.verify(joinedReport, webSha)).ok, joinedReport.error || '');
+
+  const incomplete = DrInspect.reassemble([partBytes[0], partBytes[2]]);
+  ok('a missing part is named', !incomplete.ok && /part 2 of 3 is missing/.test(incomplete.reason), incomplete.reason);
+  const duplicated = DrInspect.reassemble([partBytes[0], partBytes[0], partBytes[2]]);
+  ok('a duplicated part is refused', !duplicated.ok && /appears twice/.test(duplicated.reason), duplicated.reason);
+  const notParts = DrInspect.reassemble([whole]);
+  ok('a whole archive is not mistaken for a part', !notParts.ok && /ZS01/.test(notParts.reason), notParts.reason);
+
   // An image: the engine picks a backend, and the reader has to name the one it picked.
   const png = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'png.dr'))));
   equal('an image block names its backend', png.blocks[0].modeName, 'RANS_CTX');

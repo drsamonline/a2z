@@ -10,6 +10,7 @@ Four `.dr` files, written by **ziptastic 1.4.5** — not by this repository.
 | `parallel-blocks.dr` | 13,681 | **`--parallel`**: flag `0x10`, four self-contained PPMd blocks, `-b 64` |
 | `max-ratio.dr` | 8,670 | **two flags at once** — `--max-ratio` also turns on the coarse index, so the byte is `0x03` |
 | `png.dr` | 854 | a real PNG: the engine chose `RANS_CTX`, and the reader has to name it |
+| `split-001..003.dr` | 4,112 + 4,112 + 494 | **`--split-size 4K`**: three parts of one stream, each ending in a 16-byte `ZS01` footer (`u32 index`, `u32 count`, `u32 total`, `"ZS01"`). Reassembled they reproduce `prose.dr` **byte for byte** |
 
 ## Why they exist
 
@@ -26,6 +27,14 @@ streams could not:
    `table.dr` was reported as failing when it was doing exactly what it meant to.
 3. the manifest digest was only checked when every other check had already passed — so
    the strongest signal in the format was skipped exactly when it mattered.
+
+## The split set
+
+`split-*.dr` is not three archives. It is one stream cut into pieces, each followed by a
+16-byte footer that says which piece it is, how many there are, and how long the whole
+stream is. `cat part.*` is therefore wrong — the footers land in the middle. The reader
+reassembles by payload, in index order, and checks the total; `test-node.js` asserts the
+result is byte-identical to `prose.dr`.
 
 ## Regenerating
 

@@ -35,7 +35,7 @@ where the current build could lose someone's file or freeze their tab.
 | ID | Enhancement | Why | Effort | Risk | Owner | Verified by |
 |---|---|---|---|---|---|---|
 | B1 | **`ziptastic info` field parity** — same labels, same order, same meanings | a user comparing the browser report with `ziptastic info` should see the same words | S | low | a2z | a table in `docs/ZIPTASTIC.md` mapping each field to its CLI counterpart |
-| B2 | **Split archives and SFX** — detect a joined `.dr` set and a stub, and say so | the stub rule is implemented but a *multi-part* set is not recognised | M | medium | a2z | fixture: two parts concatenated; report names the boundary |
+| B2 | ✅ **DONE** — **Split archives and SFX** — `ZS01` parts reassembled in order | the stub rule is implemented but a *multi-part* set is not recognised | M | medium | a2z | fixture: two parts concatenated; report names the boundary |
 | B3 | ✅ **DONE** — **Export the manifest material** as the exact bytes the digest covers | lets a native tool re-verify what the browser verified, without trusting the browser | S | low | a2z | `test-node.js`: exported bytes hash to the stored digest |
 | B4 | ✅ **DONE** — **Mode histogram** — a small bar chart of blocks per backend | a 225-block archive's mode table is unreadable as a list; the distribution is the story | S | low | a2z | visual check; counts asserted |
 | B5 | ✅ **DONE** — **Sort and filter the block table** by offset, size, ratio, mode | same reason | S | low | a2z | browser assertion: sorting changes row order |

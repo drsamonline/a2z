@@ -580,6 +580,24 @@ async function main() {
   await page.setOfflineMode(false);
   await page.goto(ORIGIN, { waitUntil: 'load' });
 
+  /* ---- B2: a split set is reassembled from its parts ---------------------- */
+  console.log('\nsplit archive');
+  const partPaths = ['split-001.dr', 'split-002.dr', 'split-003.dr'].map(name => path.join(__dirname, 'tests', 'fixtures', name));
+  await (await page.$('#dr-input')).uploadFile(...partPaths);
+  await page.waitForFunction(() => /parts reassembled|part \d of \d|Split archive/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  await new Promise(r => setTimeout(r, 400));
+  const splitText = await page.$eval('#dr-report', el => el.textContent);
+  ok('three parts are reassembled into one report', /3 parts reassembled/.test(splitText), splitText.slice(0, 160));
+  ok('the reassembled stream verifies', /Structurally sound|संरचना|રચના/.test(splitText) || !/✕/.test(splitText), splitText.slice(0, 160));
+
+  // One part on its own: refused, with its position named and no cat(1) advice that would
+  // put the footers in the middle of the stream.
+  await (await page.$('#dr-input')).uploadFile(partPaths[0]);
+  await page.waitForFunction(() => /part 1 of 3|Split archive/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  const loneText = await page.$eval('#dr-report', el => el.textContent);
+  ok('a lone part names its position', /part 1 of 3/.test(loneText), loneText.slice(0, 140));
+  ok('a lone part warns against cat', /cat/.test(loneText), loneText.slice(0, 200));
+
   /* ---- B8: a v7 stream is refused, but its header is read ------------------ */
   console.log('\nv7');
   const v7Path = path.join(fixtures, 'legacy.dr');

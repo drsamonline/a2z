@@ -270,13 +270,13 @@
       <div class="mt-3 grid gap-2 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div>
           <div id="dr-drop" class="cursor-pointer border-2 border-dashed border-[#c7c7c7] bg-[#fbfbfb] px-3 py-5 text-center transition hover:border-[#111] hover:bg-[#f5f5f5]" role="button" tabindex="0" aria-label="Choose a .dr archive">
-            <input id="dr-input" type="file" accept=".dr,.bin,application/octet-stream" class="hidden" aria-label="Choose a .dr archive">
+            <input id="dr-input" type="file" multiple accept=".dr,.bin,.001,.002,.003,.004,.005,.006,.007,.008,.009,application/octet-stream" class="hidden" aria-label="Choose a .dr archive, or every part of a split one">
             <input id="dr-compare-input" type="file" accept=".dr,.bin,application/octet-stream" class="hidden" aria-label="Choose a second .dr archive to compare">
             <div class="mx-auto grid h-10 w-10 place-items-center bg-[#111] text-white"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M4 7h16v13H4zM8 7V4h8v3m-4 0v3m0 2v1m0 2v1" stroke-linecap="round" stroke-linejoin="round" />
               </svg></div>
             <p class="mt-2 text-sm font-bold text-slate-800"><span data-i18n="dr.drop">Drop a .dr here, or</span> <span class="text-[var(--color-primary)]" data-i18n="ws.browse">browse</span></p>
-            <p class="mt-1 text-xs text-slate-500">Read in your browser. A 20 MB archive is parsed in a few milliseconds — no decoding, no upload.</p>
+            <p class="mt-1 text-xs text-slate-500">Read in your browser. Drop all parts of a split archive together and they are reassembled in order.</p>
           </div>
           <div class="mt-2 border border-[#e3e3e3] bg-[#fafafa] p-3">
             <p class="text-[11px] font-extrabold uppercase tracking-[.1em] text-slate-500">What this can and cannot prove</p>

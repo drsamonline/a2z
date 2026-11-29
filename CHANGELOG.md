@@ -3,6 +3,32 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.15.0 — 2026-11-29
+
+A split archive is now read as what it is: several parts of one stream.
+
+**B2 — split sets.** `ziptastic c --split-size N` writes `out.001`, `out.002`, … Each part
+is a slice of one already-compressed stream followed by a 16-byte footer —
+`u32 index | u32 count | u32 total stream length | "ZS01"`. The footer is what tells a part
+apart from a download that stopped early, so the reader reads it instead of guessing.
+
+Drop all the parts on the `.dr` panel and they are reassembled by payload, in index order,
+with the total checked against the footer. **The reassembly reproduces `prose.dr` byte for
+byte** — asserted in `test-node.js`, which is the strongest check available on it.
+
+**What a lone part says now.** Before this, dropping `out.001` produced *"block header at
+byte 37237366456323 runs past the trailer"* — accurate arithmetic on bytes that are not an
+offset table, and useless to a person. It now says which part it is, how many there are, and
+that `cat` is the wrong way to join them: each part ends with a footer that would land in
+the middle of the stream.
+
+**Also handled:** a missing part is named (`part 2 of 3 is missing`), a duplicated part is
+refused, parts that disagree about their count are refused, and a whole archive is not
+mistaken for a part.
+
+264 assertions: 180 in `test-node.js`, 84 in `browser-check.js`, 96 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.14.0 — 2026-11-29
 
 The "Download project ZIP" button is gone, and this repository is deployed on GitHub Pages

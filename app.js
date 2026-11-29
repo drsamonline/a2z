@@ -677,7 +677,7 @@ async function processFile(file) {
       }];
     }
     if (action === 'dr') {
-      await inspectDrFile(file);
+      await inspectDrFiles([file]);
       return [];
     }
     throw new Error('Choose a supported tool for this file.');
@@ -961,7 +961,7 @@ function renderDrReport(report, filename) {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="min-w-0">
         <p class="truncate text-sm font-extrabold text-slate-900">${escapeHtml(filename)}</p>
-        <p class="text-xs text-slate-500">${prettySize(report.byteLength)} · ${h.blockCount} block${h.blockCount === 1 ? '' : 's'} · dominant backend <b>${escapeHtml(s.dominantMode || '—')}</b>${report.stubBytes ? ` · ${report.stubBytes}-byte stub in front` : ''}</p>
+        <p class="text-xs text-slate-500">${prettySize(report.byteLength)} · ${h.blockCount} block${h.blockCount === 1 ? '' : 's'} · dominant backend <b>${escapeHtml(s.dominantMode || '—')}</b>${report.stubBytes ? ` · ${report.stubBytes}-byte stub in front` : ''}${report.splitJoined ? ` · ${report.splitJoined.parts} parts reassembled` : ''}</p>
       </div>
       <div class="flex gap-1.5">
         <button id="dr-copy" type="button" class="border border-[var(--color-border)] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[var(--color-primary)]">Copy report</button>
@@ -1153,6 +1153,51 @@ function renderDrCompare(a, b, nameA, nameB) {
   holder.classList.remove('hidden');
 }
 
+async function inspectDrFiles(list) {
+  const chosen = Array.from(list || []);
+  if (!chosen.length) return null;
+  // B2 — a split archive arrives as several files. If any of them carries a ZS01 footer,
+  // they are reassembled rather than read one at a time.
+  const parts = chosen.filter(file => file.name.match(/\.\d{3}$/) || file.size > 16);
+  let report;
+  let label = chosen[0].name;
+  if (chosen.length > 1 || /\.\d{3}$/.test(chosen[0].name)) {
+    const buffers = [];
+    for (const file of chosen) buffers.push(new Uint8Array(await file.arrayBuffer()));
+    const joined = DrInspect.reassemble(buffers);
+    if (joined.ok) {
+      label = chosen.length + ' parts of ' + (chosen[0].name.replace(/\.\d{3}$/, '') || 'a split archive');
+      report = DrInspect.parse(joined.bytes);
+      report.splitJoined = { parts: joined.count, bytes: joined.bytes.length };
+    } else if (joined.reason && /part \d+ of \d+ is missing|appears twice|disagree/.test(joined.reason)) {
+      drReport.innerHTML = `<div class="border border-amber-200 bg-amber-50 p-3">
+        <p class="text-[11px] font-extrabold uppercase tracking-[.1em] text-amber-800">Split archive, incomplete</p>
+        <p class="mt-1 text-sm leading-6 text-amber-800">${escapeHtml(joined.reason)}</p>
+        <p class="mt-1 text-xs leading-6 text-amber-700">Drop every part at once. Do not join them with <code class="bg-white px-1">cat</code> — each part ends with a 16-byte ZS01 footer that would land in the middle of the stream.</p>
+      </div>`;
+      return null;
+    }
+  }
+  if (!report) {
+    const bytes = new Uint8Array(await chosen[0].arrayBuffer());
+    report = DrInspect.parse(bytes);
+  }
+  drLastReport = report;
+  drLastReportName = label;
+  window.__lastDrReport = report;
+  renderDrReport(report, label);
+  if (!report.error && report.ok) {
+    try {
+      await DrInspect.verify(report, sha256Bytes);
+      renderDrReport(report, label);
+    } catch (error) {
+      report.checks.push({ name: 'manifest digest', ok: false, detail: error.message });
+      renderDrReport(report, label);
+    }
+  }
+  return report;
+}
+
 async function inspectDrFile(file) {
   const stale = document.getElementById('dr-compare-report');
   if (stale) { stale.classList.add('hidden'); stale.innerHTML = ''; }
@@ -1179,8 +1224,7 @@ async function inspectDrFile(file) {
 }
 
 wireDropZone(drDrop, drInput, list => {
-  const file = list[0];
-  if (file) inspectDrFile(file);
+  if (list && list.length) inspectDrFiles(list);
 });
 
 const drCompareInput = document.getElementById('dr-compare-input');
