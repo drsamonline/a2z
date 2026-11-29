@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.29.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.30.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -88,6 +88,8 @@ Version: 2.29.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 72 | An image that never decodes fails in ~36 ms instead of hanging | `app.js` `loadImage()` | `onerror` plus a 20 s timeout |
 | 73 | A **corrupt PDF is refused**, never replaced by an empty document | `app.js` `optimizePdf()` | browser suite: *a corrupt PDF is refused, not saved as an empty document* |
 | 74 | Corrupt PDF, audio and image all fail quickly, with a reason | — | browser suite: 5 assertions |
+| 75 | **A file name cannot run script** — it is escaped everywhere it is rendered | `app.js` `escapeHtml()` | browser suite: 3 assertions |
+| 76 | Every action in the app is exercised by the suite at least once | — | empty ZIP, Download all, unzip, gunzip, deflate |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
 | 61 | `VERSION`, the service-worker cache name and the badge agree | `test-node.js` consistency section | `node test-node.js` |
 
@@ -154,11 +156,11 @@ Version: 2.29.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 214 | `node test-node.js` |
-| Headless Chromium | 129 | `node browser-check.js` |
+| Headless Chromium | 140 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **343** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **354** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.

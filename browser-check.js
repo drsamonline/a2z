@@ -305,6 +305,127 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- a file name is data, not markup ------------------------------------ */
+  console.log('\nnames are escaped');
+  const injection = await page.evaluate(async () => {
+    document.querySelector('#clear-files').click();
+    addFiles([new File(['hello'], '<img src=x onerror="window.__xss=1">.txt', { type: 'text/plain' })]);
+    const select = document.getElementById('action-select');
+    select.value = 'gzip';
+    select.dispatchEvent(new Event('change'));
+    await new Promise(r => setTimeout(r, 200));
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelector('#results .save-one')) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+    await new Promise(r => setTimeout(r, 300));
+    return {
+      ran: typeof window.__xss,
+      listImages: document.querySelectorAll('#file-list img').length,
+      resultImages: document.querySelectorAll('#results img').length,
+      shown: document.querySelector('#results b').textContent
+    };
+  });
+  ok('a file name cannot run script', injection.ran === 'undefined', injection.ran);
+  ok('and cannot create elements in the list', injection.listImages === 0 && injection.resultImages === 0);
+  ok('the name is shown as text, verbatim', /<img src=x/.test(injection.shown), injection.shown.slice(0, 60));
+
+  /* ---- an archive with nothing in it says so ------------------------------ */
+  const emptyZip = await page.evaluate(async () => {
+    const archive = await Compression.zip([], { level: 6 });
+    document.querySelector('#clear-files').click();
+    addFiles([new File([archive], 'empty.zip', { type: 'application/zip' })]);
+    const select = document.getElementById('action-select');
+    select.value = 'unzip';
+    select.dispatchEvent(new Event('change'));
+    await new Promise(r => setTimeout(r, 200));
+    document.getElementById('process-button').click();
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    return document.getElementById('results').textContent.replace(/\s+/g, ' ');
+  });
+  ok('an empty archive is refused with a reason', /empty\.zip/.test(emptyZip) && /empty/i.test(emptyZip), emptyZip.slice(0, 120));
+
+  /* ---- the three decompress paths ---------------------------------------- */
+  console.log('\nthe remaining actions');
+  const paths = await page.evaluate(async () => {
+    async function run(name, bytes, action) {
+      document.querySelector('#clear-files').click();
+      addFiles([new File([new Uint8Array(bytes)], name)]);
+      const select = document.getElementById('action-select');
+      select.value = action;
+      select.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 200));
+      document.getElementById('process-button').click();
+      await new Promise(resolve => {
+        const tick = () => {
+          if (document.querySelector('#results .save-one, #results .bg-red-50')) return resolve();
+          setTimeout(tick, 100);
+        };
+        tick();
+      });
+      return {
+        names: Array.from(document.querySelectorAll('#results .save-one')).map(button => button.parentElement.querySelector('b').textContent.trim()),
+        text: document.getElementById('results').textContent.replace(/\s+/g, ' ')
+      };
+    }
+
+    const tree = await Compression.zip([
+      { name: 'docs/readme.txt', data: new TextEncoder().encode('hello') },
+      { name: '../escape.txt', data: new TextEncoder().encode('nope') }
+    ], { level: 6, smart: false });
+    const unzipped = await run('bundle.zip', tree, 'unzip');
+
+    const gz = await Compression.gzip(new TextEncoder().encode('hello gzip'), { level: 6, name: 'notes.txt' });
+    const gunned = await run('notes.txt.gz', gz, 'gunzip');
+
+    const plain = new TextEncoder().encode('plain text '.repeat(50));
+    const deflated = await run('plain.txt', plain, 'deflate');
+    const back = await Compression.inflate(new Uint8Array(await outputFiles[outputFiles.length - 1].blob.arrayBuffer()));
+
+    return {
+      unzipped: unzipped.names,
+      gunned: gunned.names,
+      deflated: deflated.names,
+      deflateRoundTrip: new TextDecoder().decode(back) === 'plain text '.repeat(50)
+    };
+  });
+  ok('unzip gives one row per entry', paths.unzipped.length === 2, paths.unzipped.join(', '));
+  ok('a traversal name is contained, not followed', paths.unzipped.every(name => !name.includes('..')), paths.unzipped.join(', '));
+  ok('gunzip strips the .gz suffix', /^notes\.txt$/.test(paths.gunned[0]), paths.gunned.join(', '));
+  ok('deflate writes .zz', /^plain\.txt\.zz$/.test(paths.deflated[0]), paths.deflated.join(', '));
+  ok('and the .zz inflates back to the original bytes', paths.deflateRoundTrip === true);
+  await clearQueue(page);
+
+  /* ---- Download all is offered once there is more than one output --------- */
+  const downloadAll = await page.evaluate(async () => {
+    document.querySelector('#clear-files').click();
+    addFiles([new File(['aaa'], 'one.txt'), new File(['bbb'], 'two.txt')]);
+    const select = document.getElementById('action-select');
+    select.value = 'gzip';
+    select.dispatchEvent(new Event('change'));
+    await new Promise(r => setTimeout(r, 200));
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelectorAll('#results .save-one').length >= 2) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+    const button = document.getElementById('download-all');
+    return {
+      offered: !!button && !button.classList.contains('hidden'),
+      outputs: outputFiles.map(output => output.name)
+    };
+  });
+  ok('Download all is offered for two outputs', downloadAll.offered === true);
+  ok('and covers both of them', downloadAll.outputs.length === 2, downloadAll.outputs.join(', '));
+  await clearQueue(page);
+
   /* ---- corrupt input fails as corrupt, and never as a silent empty file ---- */
   console.log('\ncorrupt input');
   const corrupt = await page.evaluate(async () => {

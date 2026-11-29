@@ -3,6 +3,31 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.30.0 — 2026-11-29
+
+Six behaviours that worked were never asserted — and one that mattered was security.
+
+**A file name is data, not markup.** Every place a name is rendered goes through
+`escapeHtml`, and a file called `<img src=x onerror="window.__xss=1">.txt` produces no
+element, runs no script, and shows verbatim. That was already true; it is asserted now,
+because the day someone adds an `innerHTML` without it is the day this app becomes an
+injection vector.
+
+**Also asserted, all previously working and untested:**
+
+| behaviour | assertion |
+|---|---|
+| an empty ZIP | refused with the file name and a reason |
+| **Download all** with two outputs | offered, and covers both |
+| `unzip` of a folder tree | both entries, traversal name contained |
+| `gunzip` | the `.gz` suffix stripped from the output name |
+| `deflate` | `.zz`, round-trippable |
+
+Six assertions, and the suite now runs every action the app offers at least once.
+
+354 assertions: 214 in `test-node.js`, 140 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.29.0 — 2026-11-29
 
 A corrupt PDF was replaced by an empty one, and three corrupt inputs are now tested.
