@@ -113,7 +113,10 @@ function toZipEntries(entries) {
 const LIMITS = {
   file: 250 * 1024 * 1024,
   selection: 750 * 1024 * 1024,
-  unpacked: 500 * 1024 * 1024
+  unpacked: 500 * 1024 * 1024,
+  // A count ceiling as well as a size one: 2,000 rows is a DOM nobody can scroll, and a
+  // ZIP cannot hold more than 65,535 entries anyway (see Compression.MAX_ENTRIES).
+  files: 500
 };
 
 /* ---------------------------------------------------------------- file types */
@@ -158,6 +161,10 @@ function addFiles(list) {
       continue;
     }
     if (files.some(existing => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified)) continue;
+    if (files.length >= LIMITS.files) {
+      refused.push(`${file.name} was not added — ${LIMITS.files} files is the most this page will queue`);
+      continue;
+    }
     const projected = files.reduce((sum, existing) => sum + existing.size, 0) + file.size;
     if (projected > LIMITS.selection) {
       refused.push(`adding ${file.name} would take the queue to ${prettySize(projected)} — over the ${prettySize(LIMITS.selection)} selection limit`);

@@ -39,7 +39,7 @@
     'ws.drop': { en: 'Drop files here, or', hi: 'फ़ाइलें यहाँ छोड़ें, या', gu: 'ફાઇલો અહીં મૂકો, અથવા' },
     'ws.browse': { en: 'browse', hi: 'ब्राउज़ करें', gu: 'બ્રાઉઝ કરો' },
     'ws.drop.hint': { en: 'Images, audio, documents, code, archives — and ziptastic .dr', hi: 'चित्र, ऑडियो, दस्तावेज़, कोड, आर्काइव — और ziptastic .dr', gu: 'ચિત્રો, ઓડિયો, દસ્તાવેજ, કોડ, આર્કાઇવ — અને ziptastic .dr' },
-    'ws.limits': { en: 'Up to 250 MB per file · 750 MB per selection · 500 MB unpacked', hi: 'प्रति फ़ाइल 250 MB तक · प्रति चयन 750 MB · खोलने पर 500 MB', gu: 'ફાઇલ દીઠ 250 MB સુધી · પસંદગી દીઠ 750 MB · ખોલતાં 500 MB' },
+    'ws.limits': { en: 'Up to 250 MB per file · 750 MB per selection · 500 files · 500 MB unpacked', hi: 'प्रति फ़ाइल 250 MB तक · प्रति चयन 750 MB · 500 फ़ाइलें · खोलने पर 500 MB', gu: 'ફાઇલ દીઠ 250 MB સુધી · પસંદગી દીઠ 750 MB · 500 ફાઇલો · ખોલતાં 500 MB' },
     'ws.worker': { en: 'Compression runs in a worker thread, so the page keeps responding.', hi: 'संपीड़न वर्कर थ्रेड में चलता है, इसलिए पेज प्रतिक्रियाशील रहता है।', gu: 'સંકોચન વર્કર થ્રેડમાં ચાલે છે, તેથી પેજ પ્રતિસાદી રહે છે.' },
     'ws.files': { en: 'Files', hi: 'फ़ाइलें', gu: 'ફાઇલો' },
     'ws.total': { en: 'total', hi: 'कुल', gu: 'કુલ' },

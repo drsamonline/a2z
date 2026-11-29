@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.21.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.22.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -74,7 +74,9 @@ Version: 2.21.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 58 | Drop zones are `<label for>`, not nested interactives | `index.html` | browser suite: 3 assertions |
 | 59 | The fixtures regenerate byte-identically; CI fails if they drift | `scripts/make-fixtures.sh`, CI | `git diff --exit-code tests/fixtures` |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
-| 61 | `VERSION`, the service-worker cache name and the badge agree; the counts are generated | `test-node.js`, `scripts/badges.py` | `node test-node.js` consistency section |
+| 61 | `VERSION`, the service-worker cache name and the badge agree; the counts are generated in README, AGENT_PROMPT and here | `test-node.js`, `scripts/badges.py` | `node test-node.js` consistency section |
+| 62 | **500 files is the queue ceiling**, stated beside the size limits | `app.js` `LIMITS` | browser suite: *the queue stops at 500 files* |
+| 63 | The service worker's cache is inspected: versioned, and holding the precache list | `sw.js` | browser suite: 4 cache assertions |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
 | 61 | `VERSION`, the service-worker cache name and the badge agree | `test-node.js` consistency section | `node test-node.js` |
 
@@ -141,11 +143,11 @@ Version: 2.21.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 205 | `node test-node.js` |
-| Headless Chromium | 94 | `node browser-check.js` |
+| Headless Chromium | 100 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **299** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **305** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.

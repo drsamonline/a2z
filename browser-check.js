@@ -516,6 +516,20 @@ async function main() {
   ok('an over-limit file is refused', ceiling.count === '' , 'queue shows: ' + ceiling.count);
   ok('the refusal names the limit', /250(\.0)? MB per-file limit/.test(ceiling.status), ceiling.status);
 
+  // A count ceiling as well as a size one: 2,000 rows is a DOM nobody can scroll.
+  const tooMany = await page.evaluate(() => {
+    document.querySelector('#clear-files').click();
+    const batch = Array.from({ length: 520 }, (_, i) => new File(['x'], 'f' + i + '.txt'));
+    addFiles(batch);
+    return {
+      queued: document.getElementById('file-count').textContent,
+      status: document.getElementById('status').textContent
+    };
+  });
+  ok('the queue stops at 500 files', /^\(500\)$/.test(tooMany.queued), tooMany.queued);
+  ok('the count ceiling is named when it is hit', /500 files is the most/.test(tooMany.status), tooMany.status.slice(0, 120));
+  await page.evaluate(() => document.querySelector('#clear-files').click());
+
   /* ---- A7: the reproducible toggle exists and is wired -------------------- */
   console.log('\nreproducible archives');
   await page.select('#action-select', 'zip');
@@ -575,6 +589,24 @@ async function main() {
     return registration && registration.active ? 'active' : 'registered';
   });
   ok('a service worker takes control', swReady === 'active' || swReady === 'registered', swReady);
+
+  // The mechanism, checked rather than assumed: the cache holds the app's files.
+  const cacheState = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const cache = await caches.open(names[0]);
+    const keys = await cache.keys();
+    return {
+      names,
+      count: keys.length,
+      hasIndex: keys.some(request => /index\.html$/.test(request.url) || /\/$/.test(request.url)),
+      hasApp: keys.some(request => /app\.js$/.test(request.url)),
+      hasVendor: keys.some(request => /fflate\.min\.js$/.test(request.url))
+    };
+  });
+  ok('the cache is versioned', cacheState.names.some(name => /^a2z-v\d/.test(name)), cacheState.names.join(', '));
+  ok('the cache holds the page and the app', cacheState.hasIndex && cacheState.hasApp, JSON.stringify(cacheState));
+  ok('and the vendored library the app needs', cacheState.hasVendor === true);
+  ok('the whole precache list is there', cacheState.count >= 15, String(cacheState.count));
 
   await new Promise(r => setTimeout(r, 500));
   await page.setOfflineMode(true);

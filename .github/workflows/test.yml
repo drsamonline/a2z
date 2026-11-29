@@ -73,8 +73,8 @@ jobs:
       - name: Badges and counts are not stale
         run: |
           python3 scripts/badges.py
-          git diff --exit-code docs/assets/ README.md AGENT_PROMPT.md || {
-            echo "badges or the counts in README.md / AGENT_PROMPT.md do not match the suites." >&2
+          git diff --exit-code docs/assets/ README.md AGENT_PROMPT.md docs/STATUS.md || {
+            echo "badges or the counts in README.md / AGENT_PROMPT.md / docs/STATUS.md do not match the suites." >&2
             echo "Run python3 scripts/badges.py and commit the result." >&2
             exit 1
           }

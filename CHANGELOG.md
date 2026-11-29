@@ -3,6 +3,29 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.22.0 — 2026-11-29
+
+A ceiling on how many files, a cache checked rather than assumed, and the last hand-typed
+numbers generated.
+
+**A count ceiling, not just a size one.** The queue refused 250 MB files and 750 MB
+selections but accepted any *number* of them: two thousand tiny files rendered two thousand
+rows, and a ZIP cannot hold more than 65,535 entries anyway. `LIMITS.files = 500`, stated in
+the drop zone beside the other limits, and refused with the number in the message.
+
+**The service worker's cache is now inspected, not trusted.** The offline test proved a
+reload works; it never proved *why*. It now reads the cache directly: one versioned name
+(`a2z-v…`), the page and `app.js` present, the vendored `fflate` present, and at least
+fifteen entries — the whole precache list.
+
+**The last hand-typed counts are generated.** `docs/STATUS.md` was the one file still
+carrying numbers I updated by hand each release, which is exactly the class of bug that left
+`VERSION` at 2.3.0 for fifteen releases. `scripts/badges.py` writes its Node, Chromium and
+total rows now, and CI diffs the file.
+
+305 assertions: 205 in `test-node.js`, 100 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.21.0 — 2026-11-29
 
 The accessibility audit now checks the states that matter, and the live site has a gate.
