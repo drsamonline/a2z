@@ -305,6 +305,61 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- Smart optimize must be usable -------------------------------------- */
+  console.log('\nSmart optimize');
+  const smart = await page.evaluate(async () => {
+    // A real image, made in the page.
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 200;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#0a7';
+    context.fillRect(0, 0, 300, 200);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+
+    document.querySelector('#clear-files').click();
+    document.getElementById('target-size').value = ''; // a target from an earlier test would apply
+    addFiles([new File([blob], 'photo.png', { type: 'image/png' })]);
+    const select = document.getElementById('action-select');
+    select.value = 'auto';
+    select.dispatchEvent(new Event('change'));
+    await new Promise(r => setTimeout(r, 200));
+    const enabledWithoutOptions = !document.getElementById('process-button').disabled;
+    const imageOptionsHidden = document.getElementById('format-wrap').classList.contains('hidden');
+
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelector('#results .save-one, #results .bg-red-50')) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+    const converted = document.getElementById('results').textContent.replace(/\s+/g, ' ').slice(0, 120);
+
+    // A file that is not really a PNG: Smart optimize must preserve it, not lose it.
+    document.querySelector('#clear-files').click();
+    addFiles([new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3])], 'broken.png', { type: 'image/png' })]);
+    select.value = 'auto';
+    select.dispatchEvent(new Event('change'));
+    await new Promise(r => setTimeout(r, 200));
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelector('#results .save-one, #results .bg-red-50')) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+    const preserved = document.getElementById('results').textContent.replace(/\s+/g, ' ').slice(0, 160);
+    return { enabledWithoutOptions, imageOptionsHidden, converted, preserved };
+  });
+  ok('Smart optimize runs without choosing a format', smart.enabledWithoutOptions === true);
+  ok('and the image options stay hidden', smart.imageOptionsHidden === true);
+  ok('a real image is converted', /photo\.jpg/.test(smart.converted) && /smaller/.test(smart.converted), smart.converted);
+  ok('an undecodable image is preserved, not lost', /broken\.zip/.test(smart.preserved) && /preserved in a ZIP/.test(smart.preserved), smart.preserved);
+  await clearQueue(page);
+
   /* ---- an EPUB keeps its mimetype first and stored ------------------------ */
   console.log('\nan EPUB through the office action');
   const epubFixturePath = path.join(fixtures, 'book.epub');

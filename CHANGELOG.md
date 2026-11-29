@@ -3,6 +3,32 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.28.0 — 2026-11-29
+
+"Smart optimize" could not be run.
+
+**The dead end.** Choosing it left the Run button **disabled**, and the controls that would
+have satisfied it were hidden: the availability check required a format and a quality for
+`auto` as well as for `image`, while the image options only appear once a quality is chosen.
+A person picked the most obvious option, got a grey button, and no message explaining it.
+
+| fault | fix |
+|---|---|
+| `auto` required image options it never shows | only the explicit Image action requires them |
+| `convertImage()` read the empty selects directly, so `auto` produced `image/` as a MIME type and failed | one resolved `chosenFormat` / `chosenQuality` with defaults (`jpeg`, 0.82) |
+| an undecodable image left the promise pending — `image.decode()` does not always reject | `loadImage()` wires `onerror` **and** a 20-second timeout, so a broken file fails as a broken file |
+
+**The last one is why the earlier probe hung for 90 seconds.** A three-byte PNG is not an
+image, and `decode()` simply never settled: the run stopped with the button disabled and no
+error row. It now rejects in 36 ms with a sentence that says the original is untouched.
+
+Four assertions: `auto` runs without a format, the image options stay hidden, a real image
+converts, and an undecodable one is **preserved in a ZIP** with the reason attached rather
+than lost.
+
+338 assertions: 214 in `test-node.js`, 124 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.27.0 — 2026-11-29
 
 The Office and EPUB action had never worked, and no test noticed.

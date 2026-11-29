@@ -305,8 +305,12 @@ function updateOptions() {
 }
 
 function updateProcessAvailability() {
-  const needsImageOptions = ['auto', 'image'].includes(actionSelect.value);
-  processButton.disabled = files.length === 0 || !actionSelect.value || (needsImageOptions && (!qualitySelect.value || !formatSelect.value));
+  // Only the explicit Image action needs a format and a quality chosen. Smart optimize
+  // picks them itself, and requiring them left the Run button disabled with no control on
+  // screen that could satisfy it — a dead end with no message.
+  const needsImageOptions = actionSelect.value === 'image';
+  processButton.disabled = files.length === 0 || !actionSelect.value ||
+    (needsImageOptions && (!qualitySelect.value || !formatSelect.value));
 }
 
 actionSelect.addEventListener('change', () => {
@@ -401,12 +405,34 @@ function getAction(file) {
  * assumed, and a ceiling above which browsers are known to be unreliable is stated. */
 const MAX_PIXELS = 100000000; // 100 MP: above this, every browser is on its own
 
+/* Loading an image used to be `await image.decode()`, which for a file that is not really
+ * an image does not always reject — it can simply never settle. The run then hung with the
+ * Run button disabled and no error row, which is the worst of both. `onerror` plus a
+ * timeout means a broken file fails as a broken file. */
+async function loadImage(url, timeoutMs) {
+  const image = new Image();
+  const limit = timeoutMs || 20000;
+  const settled = new Promise((resolve, reject) => {
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('This file could not be decoded as an image. It may be corrupt, or a format this browser cannot read — the original is untouched.'));
+  });
+  image.src = url;
+  const timedOut = new Promise((resolve, reject) => {
+    setTimeout(() => reject(new Error('The browser did not finish decoding this image within ' + Math.round(limit / 1000) + ' seconds. Nothing was written.')), limit);
+  });
+  await Promise.race([settled, timedOut]);
+  // onload already proves it decodes; decode() only sharpens the error where it is supported.
+  try { await image.decode(); } catch (_) { /* the load event was enough */ }
+  return image;
+}
+
 async function convertImage(file) {
+  // Smart optimize does not ask for a format or a quality; it uses these.
+  const chosenFormat = formatSelect.value || 'jpeg';
+  const chosenQuality = Number(qualitySelect.value) || 0.82;
   const url = URL.createObjectURL(file);
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
+    const image = await loadImage(url);
     const natural = image.naturalWidth * image.naturalHeight;
     if (natural > MAX_PIXELS) {
       throw new Error('This image is ' + image.naturalWidth + '×' + image.naturalHeight + ' (' +
@@ -425,16 +451,16 @@ async function convertImage(file) {
       alpha: true
     });
     if (!context) throw new Error('Your browser could not create an image canvas.');
-    if (formatSelect.value === 'jpeg') {
+    if (chosenFormat === 'jpeg') {
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
     }
     context.drawImage(image, 0, 0);
-    const mime = `image/${formatSelect.value === 'jpeg' ? 'jpeg' : formatSelect.value}`;
+    const mime = `image/${chosenFormat === 'jpeg' ? 'jpeg' : chosenFormat}`;
     const encode = quality => new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('This image format is not supported by your browser.')), mime, quality));
     const budget = targetSize && targetSize.value ? Number(targetSize.value) * 1024 : 0;
     let blob;
-    let usedQuality = Number(qualitySelect.value);
+    let usedQuality = chosenQuality;
     let note;
     if (budget > 0) {
       // C2 — the highest quality that still fits. Seven encoder calls at the very worst.
@@ -465,7 +491,7 @@ async function convertImage(file) {
     if (!blob.size) throw new Error('The browser produced an empty image — it may have hit its canvas limit. Nothing was written.');
     return {
       blob,
-      name: outputName(file.name, formatSelect.value === 'jpeg' ? 'jpg' : formatSelect.value),
+      name: outputName(file.name, chosenFormat === 'jpeg' ? 'jpg' : chosenFormat),
       note: note
     };
   } finally {
