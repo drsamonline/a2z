@@ -20,7 +20,7 @@ ZT="${ZT:?set ZT to a ziptastic binary, e.g. ZT=./ziptastic-1.4.5-linux-x86_64}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-printf 'a2z fixture — CHCE v8, written by ziptastic\n' > "$WORK/note.txt"
+printf 'a2z fixture — CHCE v8, written by ziptastic 1.4.5\n' > "$WORK/note.txt"
 
 python3 - "$WORK" <<'PY'
 import csv, random, sys, os
@@ -86,5 +86,9 @@ open('tests/fixtures/sfx.dr','wb').write(bytes(stub) + open('$WORK/prose-whole.d
 
 for f in tests/fixtures/*.dr; do
   printf '%-40s %s bytes\n' "$f" "$(wc -c < "$f")"
+  # A split part is not a stream, and the engine refuses it — correctly. Skip those.
+  case "$f" in
+    *split-*) continue ;;
+  esac
   "$ZT" info "$f" | sed -n '2,8p'
 done

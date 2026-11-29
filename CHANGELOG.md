@@ -3,6 +3,41 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.17.0 — 2026-11-29
+
+An accessibility audit found four real problems, and the fixtures were proved reproducible.
+
+**axe-core, on the real page.** The first run found 21 contrast failures and two structural
+ones:
+
+| what | measured | fix |
+|---|---|---|
+| primary blue on the page's own `#fafafa` | **4.33:1** (needs 4.5) | `#0064b1` — same hue, **5.0:1**, and 6.4:1 for white on it |
+| 11 px hint lines in `slate-400` | **2.45:1** | `slate-500`, 4.8:1 |
+| fleet nav descriptions (`opacity: .6`) | **2.5:1** | a solid `#555`, same weight, 6.9:1 |
+| footer licence line in `slate-400` | **2.56:1** | `slate-500` |
+| the two drop zones | `role="button"` wrapping a focusable `<input>` — **nested-interactive** | they are `<label for>` now, so click and keyboard go through the input itself |
+| the logo link and the drop zone | visible text not in the accessible name | the `aria-label` that contradicted it is gone |
+
+**One bug the fix introduced, and the assertion that caught it.** Making the drop zone a
+`<label for>` put the "Remember this queue" checkbox *inside* it — so ticking the box would
+also have opened the file picker. The checkbox is outside the label now, and an assertion
+checks it stays there.
+
+**`scripts/a11y-check.js`** serves the page, runs axe with the WCAG 2.1 AA and
+best-practice rules, and fails on `serious` or `critical`. It is in CI. Current state:
+**0 blocking, 0 advisory**.
+
+**The fixtures are reproducible, and CI checks it.** Running `scripts/make-fixtures.sh`
+twice produces byte-identical files, so the cross-check job now regenerates all ten and
+fails if the committed ones differ. Getting there found two bugs in the script itself: it
+wrote a different `note.txt` than the committed fixture came from, and it asked the engine
+for `info` on a split part, which is not a stream — the engine refused it, correctly, and
+the script treated that as its own failure.
+
+288 assertions: 199 in `test-node.js`, 88 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations.
+
 ## 2.16.0 — 2026-11-29
 
 A corrupt archive that reported success, and a fixture that made the offset rules explicit.

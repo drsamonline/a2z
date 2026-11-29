@@ -43,6 +43,13 @@ jobs:
         run: |
           chmod +x ziptastic-*-linux-x86_64
           node scripts/cross-check.js ./ziptastic-*-linux-x86_64
+      - name: The fixtures are what the engine produces today
+        run: |
+          ZT=./ziptastic-*-linux-x86_64 ./scripts/make-fixtures.sh
+          git diff --exit-code tests/fixtures || {
+            echo "tests/fixtures do not match a fresh run of make-fixtures.sh" >&2
+            exit 1
+          }
 
   browser:
     runs-on: ubuntu-latest
@@ -57,6 +64,10 @@ jobs:
           npx puppeteer browsers install chrome-headless-shell
       - name: Drive the page in headless Chromium
         run: node browser-check.js
+      - name: Install axe-core for the accessibility audit
+        run: npm install --no-save --no-fund --no-audit axe-core@4
+      - name: Accessibility
+        run: node scripts/a11y-check.js
       - name: Badges are not stale
         run: |
           python3 scripts/badges.py

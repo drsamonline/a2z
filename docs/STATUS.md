@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.16.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.17.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -69,6 +69,9 @@ Version: 2.16.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 54 | **ZIP ceilings enforced** — 65,535 entries, 4 GiB − 1 — instead of silent corruption | `compression.js` | `test-node.js`: *65,536 entries are refused, not silently corrupted* |
 | 55 | An SFX stub is measured on a real stream, and both offsets are reported | `dr-inspect.js`, `tests/fixtures/sfx.dr` | `test-node.js`: *the file position includes it* |
 | 56 | A 400-block stream parses and verifies in under 100 ms each | — | `test-node.js`: 2 timing assertions |
+| 57 | **Zero axe violations** (WCAG 2.1 AA + best practice) | `scripts/a11y-check.js`, CI | `node scripts/a11y-check.js` |
+| 58 | Drop zones are `<label for>`, not nested interactives | `index.html` | browser suite: 3 assertions |
+| 59 | The fixtures regenerate byte-identically; CI fails if they drift | `scripts/make-fixtures.sh`, CI | `git diff --exit-code tests/fixtures` |
 
 ### 1.2 Offline
 
@@ -133,10 +136,11 @@ Version: 2.16.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 199 | `node test-node.js` |
-| Headless Chromium | 84 | `node browser-check.js` |
+| Headless Chromium | 88 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **283** | plus 116 fields and 3,000 mutations |
+| Accessibility | 0 violations | `node scripts/a11y-check.js` |
+| **Total assertions** | **287** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.

@@ -195,13 +195,9 @@ function renderFiles() {
 /* --------------------------------------------------------------- drop targets */
 
 function wireDropZone(zone, inputElement, onFiles) {
-  zone.addEventListener('click', () => inputElement.click());
-  zone.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      inputElement.click();
-    }
-  });
+  // The zone is a <label for>, so a click and a keyboard activation both open the picker
+  // natively — one path, no double-open, and no role="button" wrapping a focusable input
+  // (which axe flags as nested-interactive).
   inputElement.addEventListener('change', event => {
     onFiles(event.target.files);
     inputElement.value = '';

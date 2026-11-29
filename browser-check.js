@@ -151,6 +151,23 @@ async function main() {
   const fontLoaded = await page.evaluate(() => document.fonts.check('700 16px Manrope'));
   ok('the vendored font loads', fontLoaded === true, String(fontLoaded));
 
+  // axe found the drop zone was role="button" wrapping a focusable input — nested
+  // interactive controls, which a screen reader cannot navigate. It is a <label for> now,
+  // so the click and the keyboard both go through the input itself.
+  const dropZone = await page.evaluate(() => {
+    const zone = document.querySelector('#drop-zone');
+    const input = document.querySelector('#file-input');
+    return { tag: zone.tagName, htmlFor: zone.getAttribute('for'), inputFocusable: !input.hasAttribute('disabled') && input.tabIndex >= 0 };
+  });
+  ok('the drop zone is a label, not a role="button" wrapper', dropZone.tag === 'LABEL', dropZone.tag);
+  ok('the label points at the file input', dropZone.htmlFor === 'file-input', String(dropZone.htmlFor));
+  ok('the input is the focusable control', dropZone.inputFocusable === true);
+  const checkboxOutside = await page.evaluate(() => {
+    const box = document.getElementById('remember-queue');
+    return !document.getElementById('drop-zone').contains(box);
+  });
+  ok('the remember-queue checkbox is outside the drop-zone label', checkboxOutside === true);
+
   const toolButtons = await page.$$eval('.tool-pick', els => els.length);
   ok('tool shortcuts are wired', toolButtons >= 8, String(toolButtons));
 

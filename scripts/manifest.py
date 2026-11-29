@@ -27,7 +27,7 @@ TRACKED = [
     "docs/shot.png", "docs/shot-dr.png",
     "docs/assets/badge-live.svg", "docs/assets/badge-build.svg", "docs/assets/badge-tests.svg",
     "docs/assets/badge-licence.svg", "docs/assets/badge-offline.svg", "docs/assets/badge-deps.svg",
-    "scripts/build-styles.sh", "scripts/badges.py", "scripts/manifest.py", "scripts/shot.js", "scripts/cross-check.js", "scripts/fuzz.js", "scripts/measure-store-rule.js",
+    "scripts/build-styles.sh", "scripts/badges.py", "scripts/manifest.py", "scripts/shot.js", "scripts/cross-check.js", "scripts/fuzz.js", "scripts/a11y-check.js", "scripts/measure-store-rule.js",
     "scripts/make-fixtures.sh",
     "tests/fixtures/README.md", "tests/fixtures/note.dr", "tests/fixtures/prose.dr",
     "tests/fixtures/table.dr", "tests/fixtures/parallel-blocks.dr",
