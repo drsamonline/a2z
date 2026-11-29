@@ -3,6 +3,33 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.21.0 — 2026-11-29
+
+The accessibility audit now checks the states that matter, and the live site has a gate.
+
+**axe was auditing the empty page.** That is the easy half: the report panel, the results
+list and the disabled controls only exist after work is done. The audit now loads a real
+`.dr`, then runs a real compression, and audits each state in turn. It found three more
+failures that the empty page could not:
+
+| state | what | measured |
+|---|---|---|
+| a loaded report | the 15 header labels and the section captions at 10 px in `slate-400` | **2.56:1** |
+| a loaded report | `#file-count` in `slate-400` | **2.56:1** |
+| a finished run | the **disabled Run button** — `opacity: .45` washed its own white label | **2:1** |
+
+The labels are `slate-500` now (4.8:1), and the disabled button carries real colours
+instead of a translucent copy of the enabled one. All three states audit clean.
+
+**`live.yml`** checks the deployed URL, which nothing did before: the Pages build job proves
+files were uploaded, not that a person opening the link sees anything. It waits up to five
+minutes for the deploy, then asserts HTTP 200, the app's title, and that the seven files the
+page loads are all served. It runs on every push to `main`, and weekly — a deploy that rots
+is a deploy that broke.
+
+299 assertions: 205 in `test-node.js`, 94 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.20.1 — 2026-11-29
 
 CI is green on `main`, and the two Dependabot pull requests were failing for a real reason.

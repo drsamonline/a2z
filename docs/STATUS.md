@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.20.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.21.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -69,7 +69,8 @@ Version: 2.20.1 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 54 | **ZIP ceilings enforced** — 65,535 entries, 4 GiB − 1 — instead of silent corruption | `compression.js` | `test-node.js`: *65,536 entries are refused, not silently corrupted* |
 | 55 | An SFX stub is measured on a real stream, and both offsets are reported | `dr-inspect.js`, `tests/fixtures/sfx.dr` | `test-node.js`: *the file position includes it* |
 | 56 | A 400-block stream parses and verifies in under 100 ms each | — | `test-node.js`: 2 timing assertions |
-| 57 | **Zero axe violations** (WCAG 2.1 AA + best practice) | `scripts/a11y-check.js`, CI | `node scripts/a11y-check.js` |
+| 57 | **Zero axe violations across three states** — empty, report loaded, run finished | `scripts/a11y-check.js`, CI | `node scripts/a11y-check.js` |
+| 57b | The deployed URL serves this app, checked on every push and weekly | `.github/workflows/live.yml` | HTTP 200, title, seven files |
 | 58 | Drop zones are `<label for>`, not nested interactives | `index.html` | browser suite: 3 assertions |
 | 59 | The fixtures regenerate byte-identically; CI fails if they drift | `scripts/make-fixtures.sh`, CI | `git diff --exit-code tests/fixtures` |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |

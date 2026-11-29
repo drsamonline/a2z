@@ -1,0 +1,41 @@
+name: live
+
+# The README, the badges and the fleet nav all point at the Pages URL. This job is the only
+# thing that checks the URL actually serves the app — the build job proves the files were
+# uploaded, not that a person opening the link sees anything.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1' # Mondays, 03:00 UTC — a deploy that rots is a deploy that broke
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The deployed page answers, and it is this app
+        run: |
+          set -eu
+          URL="https://drsamonline.github.io/a2z/"
+          # Pages can take a minute after a push; give it up to five.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            code=$(curl -s -o /tmp/page.html -w '%{http_code}' "$URL" || true)
+            if [ "$code" = "200" ]; then break; fi
+            echo "attempt $attempt: HTTP $code — waiting"
+            sleep 20
+          done
+          echo "HTTP $code from $URL"
+          test "$code" = "200" || { echo "the deployed page did not answer 200" >&2; exit 1; }
+          grep -q '<title>a2z' /tmp/page.html || { echo "the page is not this app" >&2; head -5 /tmp/page.html >&2; exit 1; }
+          grep -q 'app.js' /tmp/page.html || { echo "the page does not load the app" >&2; exit 1; }
+          echo "the deployed page is this app"
+
+      - name: The files it loads are there too
+        run: |
+          set -eu
+          for path in app.js styles/app.css compression.js dr-inspect.js worker.js i18n.js vendor/fflate.min.js; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://drsamonline.github.io/a2z/$path")
+            echo "$code  $path"
+            test "$code" = "200" || { echo "missing from the deployment: $path" >&2; exit 1; }
+          done

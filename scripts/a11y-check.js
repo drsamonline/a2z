@@ -72,10 +72,46 @@ async function main() {
   await new Promise(resolve => setTimeout(resolve, 500));
 
   await page.evaluate(axeSource);
-  const results = await page.evaluate(async () => await window.axe.run(document, {
-    resultTypes: ['violations'],
-    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }
-  }));
+
+  /* The first audit ran on the page as it opens. The report and the results list are where
+   * the densest UI lives, and they were never audited — so each state is loaded and audited
+   * in turn. A tool that only checks the empty page checks the easy half. */
+  const states = [];
+
+  async function audit(label) {
+    const found = await page.evaluate(async () => await window.axe.run(document, {
+      resultTypes: ['violations'],
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }
+    }));
+    states.push({ label, violations: found.violations });
+  }
+
+  await audit('the page as it opens');
+
+  // A real archive, so the block table, the histogram and the integrity list all exist.
+  const fixture = path.join(ROOT, 'tests', 'fixtures', 'prose.dr');
+  if (fs.existsSync(fixture)) {
+    const input = await page.$('#dr-input');
+    await input.uploadFile(fixture);
+    await page.waitForFunction(() => /manifest digest/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await audit('a loaded .dr report');
+
+    // And a finished run, so the results list and its download buttons exist.
+    const sample = path.join(ROOT, 'tests', 'fixtures', 'README.md');
+    // The Clear button is hidden until something is queued; click it through the DOM.
+    await page.evaluate(() => { const clear = document.querySelector('#clear-files'); if (clear) clear.click(); });
+    await (await page.$('#file-input')).uploadFile(sample);
+    await page.select('#action-select', 'gzip');
+    await new Promise(resolve => setTimeout(resolve, 150));
+    await page.click('#process-button');
+    await page.waitForFunction(() => document.querySelectorAll('#results .save-one').length > 0, { timeout: 20000 });
+    await audit('a finished run');
+  }
+
+  const results = {
+    violations: states.flatMap(state => state.violations.map(v => Object.assign({}, v, { state: state.label })))
+  };
 
   await browser.close();
   await new Promise(resolve => server.close(resolve));
@@ -83,9 +119,13 @@ async function main() {
   const blocking = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
   const advisory = results.violations.filter(v => !blocking.includes(v));
 
+  for (const state of states) {
+    console.log('\n' + state.label + ': ' + state.violations.length + ' violation' + (state.violations.length === 1 ? '' : 's'));
+  }
+
   for (const violation of results.violations) {
     const marker = violation.impact === 'serious' || violation.impact === 'critical' ? 'FAIL' : 'note';
-    console.log(marker + ' [' + violation.impact + '] ' + violation.id + ' — ' + violation.help +
+    console.log(marker + ' [' + violation.impact + '] ' + violation.state + ': ' + violation.id + ' — ' + violation.help +
       ' (' + violation.nodes.length + ' node' + (violation.nodes.length === 1 ? '' : 's') + ')');
     violation.nodes.slice(0, 3).forEach(node => {
       console.log('       ' + node.target.join(' '));

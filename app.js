@@ -182,7 +182,7 @@ function renderFiles() {
     const extension = extOf(file.name) || 'FILE';
     const row = document.createElement('div');
     row.className = 'file-row flex items-center gap-3 rounded-xl border border-[#eeeef4] bg-white px-3 py-3';
-    row.innerHTML = `<span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f2f1ff] text-[10px] font-extrabold uppercase tracking-wide text-[#5b4bdb]">${escapeHtml(extension.slice(0, 5))}</span><span class="min-w-0 flex-1"><b class="block truncate text-sm font-semibold text-slate-800">${escapeHtml(file.name)}</b><small class="text-xs text-slate-500">${prettySize(file.size)} · ${escapeHtml(file.type || 'unknown type')}</small></span><button type="button" aria-label="Remove ${escapeHtml(file.name)}" class="remove-file grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 5.3a1 1 0 0 1 1.4 0L10 8.6l3.3-3.3a1 1 0 1 1 1.4 1.4L11.4 10l3.3 3.3a1 1 0 0 1-1.4 1.4L10 11.4l-3.3 3.3a1 1 0 0 1-1.4-1.4L8.6 10 5.3 6.7a1 1 0 0 1 0-1.4Z"/></svg></button>`;
+    row.innerHTML = `<span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f2f1ff] text-[10px] font-extrabold uppercase tracking-wide text-[#5b4bdb]">${escapeHtml(extension.slice(0, 5))}</span><span class="min-w-0 flex-1"><b class="block truncate text-sm font-semibold text-slate-800">${escapeHtml(file.name)}</b><small class="text-xs text-slate-500">${prettySize(file.size)} · ${escapeHtml(file.type || 'unknown type')}</small></span><button type="button" aria-label="Remove ${escapeHtml(file.name)}" class="remove-file grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600"><svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 5.3a1 1 0 0 1 1.4 0L10 8.6l3.3-3.3a1 1 0 1 1 1.4 1.4L11.4 10l3.3 3.3a1 1 0 0 1-1.4 1.4L10 11.4l-3.3 3.3a1 1 0 0 1-1.4-1.4L8.6 10 5.3 6.7a1 1 0 0 1 0-1.4Z"/></svg></button>`;
     row.querySelector('.remove-file').addEventListener('click', () => {
       files.splice(index, 1);
       resetResults();
@@ -872,7 +872,7 @@ function drHistogramHtml(report) {
   const rows = drHistogram(report);
   if (rows.length < 2) return '';
   return `<div class="mt-3" id="dr-histogram">
-    <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Backends — share of blocks and of payload bytes</p>
+    <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">Backends — share of blocks and of payload bytes</p>
     <div class="mt-1 space-y-1">${rows.map(row => `
       <div class="flex items-center gap-2 text-[11px]">
         <span class="w-28 shrink-0 font-bold text-slate-700">${escapeHtml(row.mode)}</span>
@@ -892,7 +892,7 @@ function sha256Bytes(bytes) {
 }
 
 function drHeaderRow(label, value, mono) {
-  return `<div class="border-b border-[#f0f0f0] px-2 py-1.5"><dt class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">${escapeHtml(label)}</dt><dd class="text-sm ${mono ? 'dr-mono text-xs' : ''} text-slate-800">${value}</dd></div>`;
+  return `<div class="border-b border-[#f0f0f0] px-2 py-1.5"><dt class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">${escapeHtml(label)}</dt><dd class="text-sm ${mono ? 'dr-mono text-xs' : ''} text-slate-800">${value}</dd></div>`;
 }
 
 function renderDrReport(report, filename) {
@@ -970,8 +970,8 @@ function renderDrReport(report, filename) {
     <div class="mt-2">${verdict}</div>
     <dl class="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-4">
       ${drHeaderRow('format', 'v' + h.version + (h.version === 8 ? ' · current' : ' · older'))}
-      ${drHeaderRow('original size', prettySize(h.trueSize) + ' <span class="text-slate-400">(' + h.trueSize.toLocaleString() + ' B)</span>')}
-      ${drHeaderRow('after layer 0', prettySize(h.originalSize) + ' <span class="text-slate-400">(' + h.originalSize.toLocaleString() + ' B)</span>')}
+      ${drHeaderRow('original size', prettySize(h.trueSize) + ' <span class="text-slate-500">(' + h.trueSize.toLocaleString() + ' B)</span>')}
+      ${drHeaderRow('after layer 0', prettySize(h.originalSize) + ' <span class="text-slate-500">(' + h.originalSize.toLocaleString() + ' B)</span>')}
       ${drHeaderRow('archive size', prettySize(report.byteLength))}
       ${drHeaderRow('ratio', s.ratio ? (s.ratio * 100).toFixed(1) + '% of original · ' + (s.saving >= 0 ? (s.saving * 100).toFixed(1) + '% saved' : (Math.abs(s.saving) * 100).toFixed(1) + '% larger') : '—')}
       ${drHeaderRow('payload bytes', s.payloadBytes.toLocaleString() + ' B')}
@@ -981,15 +981,15 @@ function renderDrReport(report, filename) {
     </dl>
     <div class="mt-2 grid gap-2 sm:grid-cols-2">
       <div class="border border-[#ececec] bg-[#fbfbfb] p-2">
-        <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Layer 0 transforms applied</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">Layer 0 transforms applied</p>
         <div class="mt-1 flex flex-wrap gap-1">${transformList}</div>
       </div>
       <div class="border border-[#ececec] bg-[#fbfbfb] p-2">
-        <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Stream flags</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">Stream flags</p>
         <div class="mt-1 flex flex-wrap gap-1">${flagList}</div>
       </div>
     </div>
-    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">${escapeHtml(I18n.t('dr.blockTable'))} — ${report.blocks.length}, v8</p>
+    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">${escapeHtml(I18n.t('dr.blockTable'))} — ${report.blocks.length}, v8</p>
     <div class="mt-1 overflow-x-auto border border-[#ececec]">
       <table class="dr-table">
         <caption class="sr-only">Block table: ${report.blocks.length} blocks, with the offset, backend, plaintext size, payload size, ratio and per-block SHA-256 of each</caption>
@@ -1002,7 +1002,7 @@ function renderDrReport(report, filename) {
       </table>
     </div>
     ${drHistogramHtml(report)}
-    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">${escapeHtml(I18n.t('dr.integrity'))}</p>
+    <p class="mt-3 text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">${escapeHtml(I18n.t('dr.integrity'))}</p>
     <div class="mt-1 border border-[#ececec] px-2 py-1">${checks}</div>
     <p class="mt-2 text-xs leading-5 text-slate-500">Trailer at byte ${report.trailer.offset.toLocaleString()}, manifest <span class="dr-mono" title="${escapeHtml(report.trailer.manifestSha256)}">${escapeHtml(report.trailer.manifestSha256.slice(0, 24))}…</span>. The manifest is SHA-256 over every block header in order: mode, both sizes, digest.</p>`;
 
@@ -1139,7 +1139,7 @@ function renderDrCompare(a, b, nameA, nameB) {
   ];
   holder.innerHTML = `
     <div class="border border-[#ececec] bg-[#fbfbfb] p-2">
-      <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Comparison</p>
+      <p class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">Comparison</p>
       <p class="mt-1 text-xs text-slate-600"><b>${escapeHtml(nameA)}</b> vs <b>${escapeHtml(nameB)}</b> — <b>${shared}</b> block${shared === 1 ? '' : 's'} carry identical plaintext, ${onlyA} only in the first, ${onlyB} only in the second.</p>
       <table class="dr-table mt-2">
         <thead><tr><th scope="col">field</th><th scope="col">${escapeHtml(nameA)}</th><th scope="col">${escapeHtml(nameB)}</th></tr></thead>
