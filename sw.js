@@ -77,7 +77,14 @@ self.addEventListener('fetch', event => {
           caches.open(VERSION).then(cache => cache.put(request, copy)).catch(() => undefined);
         }
         return response;
-      }).catch(() => cached || caches.match('index.html'));
+      }).catch(() => {
+        // Only a navigation may fall back to the page. Answering a failed *asset* request
+        // with index.html hands the browser an HTML file where it asked for JavaScript —
+        // a MIME error that looks like a broken app. An asset that is not cached and
+        // cannot be fetched is an error, and says so.
+        if (request.mode === 'navigate') return caches.match('index.html');
+        return Response.error();
+      });
       // Cache-first, refreshed in the background: the page opens instantly and updates on
       // the visit after the one that fetched it.
       return cached || network;

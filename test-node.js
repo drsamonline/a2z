@@ -131,6 +131,63 @@ function buildStream(options) {
 
 const webSha = bytes => Promise.resolve(sha256(bytes));
 
+/* ------------------------------------------------------- the service worker */
+
+async function serviceWorkerSection() {
+  section('the service worker answers correctly when the network is gone');
+  // A browser test cannot reach this branch: DevTools offline mode blocks the *page's*
+  // requests, and a service worker's own fetch still goes out. So the handler is loaded
+  // here with stubs and called directly — the branch that decides what a failed request
+  // gets back.
+  const listeners = {};
+  const previous = { self: global.self, caches: global.caches, fetch: global.fetch, Response: global.Response };
+  const cachedPage = { fromCache: 'index.html' };
+  global.self = {
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    location: { origin: 'http://localhost' },
+    skipWaiting: () => {},
+    clients: { claim: () => {} }
+  };
+  global.caches = {
+    keys: async () => [],
+    open: async () => ({ put: async () => {}, add: async () => {} }),
+    delete: async () => true,
+    match: async (key) => (key === 'index.html' ? cachedPage : undefined)
+  };
+  global.fetch = async () => { throw new Error('offline'); };
+
+  delete require.cache[require.resolve('./sw.js')];
+  require('./sw.js');
+
+  const respond = async (request) => {
+    let captured;
+    listeners.fetch({ request, respondWith: (value) => { captured = value; } });
+    return captured;
+  };
+
+  try {
+    const navigation = await respond({ method: 'GET', url: 'http://localhost/', mode: 'navigate' });
+    equal('a failed navigation falls back to the cached page', navigation, cachedPage);
+
+    const asset = await respond({ method: 'GET', url: 'http://localhost/app.js', mode: 'no-cors' });
+    ok('a failed asset returns an error, not the HTML page', asset && asset.type === 'error',
+      asset ? 'type=' + asset.type : 'nothing');
+    ok('the error is a Response, so the browser reports a network failure',
+      typeof asset === 'object' && asset !== null);
+
+    const crossOrigin = await respond({ method: 'GET', url: 'https://example.com/x.js', mode: 'no-cors' });
+    equal('a cross-origin request is left alone', crossOrigin, undefined);
+
+    const post = await respond({ method: 'POST', url: 'http://localhost/app.js', mode: 'cors' });
+    equal('a non-GET request is left alone', post, undefined);
+  } finally {
+    global.self = previous.self;
+    global.caches = previous.caches;
+    global.fetch = previous.fetch;
+    if (previous.Response) global.Response = previous.Response;
+  }
+}
+
 /* --------------------------------------------------------------- consistency */
 
 function consistencySection() {
@@ -654,6 +711,7 @@ async function main() {
   ok('the engine reports what it is', /fflate|Compression Streams/.test(Compression.describe()), Compression.describe());
 
   i18nSection();
+  await serviceWorkerSection();
   consistencySection();
 
   /* ------------------------------------------------------------------- result */

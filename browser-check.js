@@ -96,9 +96,15 @@ async function main() {
 
   // A real server, not request interception: a service worker cannot be registered
   // through interception, and phase 7 has to be tested against the thing itself.
+  let blockWorker = false;
   const server = http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+    if (blockWorker && rel === 'worker.js') {
+      response.writeHead(500, { 'content-type': 'text/plain' });
+      response.end('worker unavailable');
+      return;
+    }
     const file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       response.writeHead(404, { 'content-type': 'text/plain' });
@@ -688,6 +694,30 @@ async function main() {
     return Object.keys(localStorage);
   });
   ok('the storage key is the only thing this page ever writes', bytesNotStored.every(key => key === 'a2z.queue.v1'), bytesNotStored.join(', '));
+
+  /* ---- a worker that cannot load falls back, it does not fail the file ----- */
+  console.log('\nwhen the worker cannot load');
+  blockWorker = true;
+  const fallbackPage = await browser.newPage();
+  const fallbackErrors = [];
+  fallbackPage.on('pageerror', error => fallbackErrors.push(error.message));
+  await fallbackPage.goto(ORIGIN, { waitUntil: 'load' });
+  await new Promise(r => setTimeout(r, 400));
+  const workerBroken = await fallbackPage.evaluate(() => Engine.available());
+  const fallbackFile = path.join(fixtures, 'fallback.txt');
+  fs.writeFileSync(fallbackFile, 'a2z '.repeat(2500));
+  await (await fallbackPage.$('#file-input')).uploadFile(fallbackFile);
+  await fallbackPage.select('#action-select', 'gzip');
+  await new Promise(r => setTimeout(r, 150));
+  await fallbackPage.click('#process-button');
+  await fallbackPage.waitForFunction(() => document.querySelectorAll('#results .save-one, #results .bg-red-50').length > 0, { timeout: 25000 });
+  const fallbackResult = await fallbackPage.$eval('#results', el => el.textContent);
+  ok('the page still works when worker.js is unreachable', /fallback\.txt\.gz/.test(fallbackResult), fallbackResult.slice(0, 120));
+  ok('the result is not an error row', !/could not process/.test(fallbackResult), fallbackResult.slice(0, 120));
+  ok('no page error was raised', fallbackErrors.length === 0, fallbackErrors.slice(0, 2).join(' | '));
+  fs.unlinkSync(fallbackFile);
+  await fallbackPage.close();
+  blockWorker = false;
 
   /* ---- the fleet nav ------------------------------------------------------ */
   console.log('\nthe CHCE fleet nav');

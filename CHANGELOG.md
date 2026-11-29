@@ -3,6 +3,34 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.23.0 — 2026-11-29
+
+Two failure paths that were wrong, found by asking what happens when the thing that is
+supposed to work does not.
+
+**The service worker answered a failed asset with the HTML page.** Its catch branch returned
+`cached || caches.match('index.html')` for *every* request, so a script that could not be
+fetched came back as `text/html` — a MIME error that points at the wrong thing entirely.
+Only a navigation may fall back to the page now; an asset that is neither cached nor
+fetchable returns `Response.error()`, and the browser reports a network failure, which is
+what happened.
+
+**A worker that failed to load failed the file.** `inWorkerOrHere()` awaited the worker's
+promise and let any rejection become an error row — so a missing `worker.js` meant "could
+not process" instead of the main-thread fallback that exists for exactly this. Anything
+except a user cancellation is now retried on the main thread. The test serves `worker.js`
+as a 500 and asserts the file still compresses.
+
+**The service worker is now tested where it can be.** A browser test cannot reach that
+branch: DevTools offline mode blocks the *page's* requests, and a worker's own `fetch` still
+goes out — the first attempt at this test passed for the wrong reason (it read `status 200`
+because the worker's fetch reached the network). The handler is loaded in `test-node.js`
+with stubs and called directly: navigation falls back to the page, an asset gets an error, a
+cross-origin request and a `POST` are left alone.
+
+313 assertions: 210 in `test-node.js`, 103 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.22.0 — 2026-11-29
 
 A ceiling on how many files, a cache checked rather than assumed, and the last hand-typed

@@ -115,8 +115,8 @@ phase table in `README.md` after every phase, and commit as
 ## 6. Verification
 
 ```bash
-node test-node.js        # 205 assertions — the reader, the engine, byte arithmetic
-node browser-check.js    # 100 assertions — the page, driven in headless Chromium
+node test-node.js        # 210 assertions — the reader, the engine, byte arithmetic
+node browser-check.js    # 103 assertions — the page, driven in headless Chromium
 ```
 
 Both must pass before a commit is called done. The numbers above are the counts the

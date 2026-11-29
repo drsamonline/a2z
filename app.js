@@ -584,6 +584,12 @@ async function inWorkerOrHere(op, payload, onProgress) {
     activeJob = job;
     try {
       return await job.promise;
+    } catch (error) {
+      // A cancelled job is the user's choice, not a failure to recover from. Anything else
+      // — a worker that failed to load, crashed, or was killed — is retried on the main
+      // thread, because the work is still valid and the fallback is the whole point of
+      // having one.
+      if (error && error.message === 'cancelled') throw error;
     } finally {
       activeJob = null;
     }
