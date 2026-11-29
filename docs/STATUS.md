@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.23.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.24.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -79,6 +79,7 @@ Version: 2.23.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 63 | The service worker's cache is inspected: versioned, and holding the precache list | `sw.js` | browser suite: 4 cache assertions |
 | 64 | A failed **asset** returns an error, not the HTML page; a failed navigation falls back | `sw.js` | `test-node.js`: 5 handler assertions |
 | 65 | A worker that cannot load falls back to the main thread instead of failing the file | `app.js` | browser suite: *the page still works when worker.js is unreachable* |
+| 66 | A **clamped canvas** is refused, not silently cropped; 100 MP ceiling; empty output refused | `app.js` `convertImage()` | browser suite: *a clamped canvas is refused, not silently cropped* |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
 | 61 | `VERSION`, the service-worker cache name and the badge agree | `test-node.js` consistency section | `node test-node.js` |
 
@@ -145,11 +146,11 @@ Version: 2.23.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 210 | `node test-node.js` |
-| Headless Chromium | 103 | `node browser-check.js` |
+| Headless Chromium | 105 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **313** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **315** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.

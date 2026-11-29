@@ -75,6 +75,12 @@ function buildStream() {
   return Buffer.concat([head, ...body, trailer]);
 }
 
+// The Clear button is hidden when the queue is empty, so clicking it through the driver
+// fails exactly when there is nothing to clear. This always works.
+async function clearQueue(page) {
+  await page.evaluate(() => { const button = document.querySelector('#clear-files'); if (button) button.click(); });
+}
+
 async function main() {
   const fixtures = path.join(ROOT, '.check-fixtures');
   fs.mkdirSync(fixtures, { recursive: true });
@@ -216,7 +222,7 @@ async function main() {
 
   /* ---- ZIP a batch --------------------------------------------------------- */
   console.log('\nworkspace — compress a batch to one ZIP');
-  await page.click('#clear-files');
+  await clearQueue(page);
   const input2 = await page.$('#file-input');
   await input2.uploadFile(textFile, drFile);
   await new Promise(r => setTimeout(r, 200));
@@ -299,6 +305,66 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- a canvas that clamps must not be reported as a conversion ---------- */
+  console.log('\nwhen the canvas is capped');
+  // Safari clamps around 16.7 MP and the assignment to canvas.width silently yields a
+  // smaller canvas — the "conversion" is a crop reported as a success. Simulate the clamp
+  // by capping the setters, then convert a larger image and expect a refusal.
+  const clampResult = await page.evaluate(async () => {
+    // Build the image *before* patching, so it really is 5000×4000 when the app draws it.
+    const makeCanvas = document.createElement('canvas');
+    makeCanvas.width = 5000;
+    makeCanvas.height = 4000;
+    const makeCtx = makeCanvas.getContext('2d');
+    makeCtx.fillStyle = '#07c';
+    makeCtx.fillRect(0, 0, 5000, 4000);
+    const blob = await new Promise(resolve => makeCanvas.toBlob(resolve, 'image/png'));
+    const file = new File([blob], 'big.png', { type: 'image/png' });
+
+    // Now cap the canvas, the way Safari does.
+    const proto = HTMLCanvasElement.prototype;
+    const widthDescriptor = Object.getOwnPropertyDescriptor(proto, 'width');
+    const heightDescriptor = Object.getOwnPropertyDescriptor(proto, 'height');
+    Object.defineProperty(proto, 'width', {
+      configurable: true,
+      get() { return widthDescriptor.get.call(this); },
+      set(value) { widthDescriptor.set.call(this, Math.min(value, 4096)); }
+    });
+    Object.defineProperty(proto, 'height', {
+      configurable: true,
+      get() { return heightDescriptor.get.call(this); },
+      set(value) { heightDescriptor.set.call(this, Math.min(value, 4096)); }
+    });
+
+    document.querySelector('#clear-files').click();
+    document.getElementById('target-size').value = '';
+    addFiles([file]);
+    const select = document.getElementById('action-select');
+    select.value = 'image';
+    select.dispatchEvent(new Event('change'));
+    document.getElementById('quality-select').value = '0.82';
+    document.getElementById('quality-select').dispatchEvent(new Event('change'));
+    document.getElementById('format-select').value = 'jpeg';
+    document.getElementById('format-select').dispatchEvent(new Event('change'));
+    document.getElementById('process-button').click();
+
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelector('#results .save-one, #results .bg-red-50')) return resolve();
+        setTimeout(tick, 120);
+      };
+      tick();
+    });
+    const text = document.getElementById('results').textContent;
+
+    Object.defineProperty(proto, 'width', widthDescriptor);
+    Object.defineProperty(proto, 'height', heightDescriptor);
+    return text;
+  });
+  ok('a clamped canvas is refused, not silently cropped', /capped the canvas|over the 100 MP/.test(clampResult), clampResult.slice(0, 160));
+  ok('the refusal says nothing was written', /Nothing was written/.test(clampResult), clampResult.slice(0, 160));
+  await page.evaluate(() => document.querySelector('#clear-files').click());
+
   /* ---- O5: the paths that had no assertion -------------------------------- */
   console.log('\nminify and PDF');
 
@@ -306,7 +372,7 @@ async function main() {
   const jsonPath = path.join(fixtures, 'spaced.json');
   fs.writeFileSync(jsonPath, JSON.stringify({ rows: Array.from({ length: 200 }, (_, i) => ({ id: i, label: 'row ' + i })) }, null, 4));
   const jsonSize = fs.statSync(jsonPath).size;
-  await page.click('#clear-files');
+  await clearQueue(page);
   await (await page.$('#file-input')).uploadFile(jsonPath);
   await page.select('#action-select', 'minify');
   await page.click('#process-button');
@@ -336,7 +402,7 @@ async function main() {
     '%%EOF'
   ].join('\n');
   fs.writeFileSync(pdfPath, pdfBody);
-  await page.click('#clear-files');
+  await clearQueue(page);
   await (await page.$('#file-input')).uploadFile(pdfPath);
   await page.select('#action-select', 'pdf');
   await page.click('#process-button');
@@ -365,7 +431,7 @@ async function main() {
     header.writeUInt32LE(data.length, 40);
     fs.writeFileSync(wavPath, Buffer.concat([header, data]));
   }
-  await page.click('#clear-files');
+  await clearQueue(page);
   await (await page.$('#file-input')).uploadFile(wavPath);
   await page.select('#action-select', 'audio');
   await new Promise(r => setTimeout(r, 150));
@@ -508,7 +574,7 @@ async function main() {
 
   /* ---- A1: the ceilings are stated and enforced --------------------------- */
   console.log('\nlimits');
-  await page.click('#clear-files');
+  await clearQueue(page);
   await new Promise(r => setTimeout(r, 100));
   const ceiling = await page.evaluate(() => {
     const big = new File(['x'], 'huge.bin');

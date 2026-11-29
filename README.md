@@ -5,7 +5,7 @@
 <p>
   <a href="https://drsamonline.github.io/a2z/"><img alt="live: online" src="docs/assets/badge-live.svg"></a>
   <a href="https://github.com/drsamonline/a2z/actions/workflows/test.yml"><img alt="build: green" src="docs/assets/badge-build.svg"></a>
-  <img alt="tests: 313 assertions" src="docs/assets/badge-tests.svg">
+  <img alt="tests: 315 assertions" src="docs/assets/badge-tests.svg">
   <a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
   <img alt="offline: no network" src="docs/assets/badge-offline.svg">
   <img alt="runtime deps: 0 CDN" src="docs/assets/badge-deps.svg">
@@ -158,7 +158,7 @@ Two suites, no framework, no install:
 
 ```bash
 node test-node.js        # 210 assertions — the reader, the engine, and four streams the engine wrote
-node browser-check.js    # 103 assertions — the page, driven in headless Chromium
+node browser-check.js    # 105 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
 
 # with a ziptastic binary to hand, the strongest check there is:

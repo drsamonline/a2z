@@ -3,6 +3,35 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.24.0 — 2026-11-29
+
+An image that would have come out cropped, reported as a success.
+
+**The canvas clamps, and the assignment does not fail.** Safari caps a canvas around 16.7 MP;
+assigning a larger size silently yields a smaller canvas, so a 50 MP photo became a cropped
+JPEG and the app reported "smaller" — a wrong result presented as a right one, which is the
+one thing this family does not do. Three guards now:
+
+| guard | when |
+|---|---|
+| a stated **100 MP ceiling** | above that every browser is on its own |
+| the canvas **size is checked after assignment** | if it was clamped, the conversion is refused and says so |
+| a **zero-byte output** is refused | an empty blob is not a smaller file |
+
+Each refusal ends "Nothing was written", so the original is never in doubt.
+
+**Tested by simulating the clamp.** The suite patches `HTMLCanvasElement`'s width and height
+setters to cap at 4096, draws a 5000×4000 image *before* patching so it is genuinely larger
+than the cap, then converts it — and expects a refusal rather than a crop. Chromium does not
+clamp, so without the simulation this path would never run here.
+
+**One more hidden-button click.** The Clear button is hidden when the queue is empty, so
+`page.click('#clear-files')` failed whenever there was nothing to clear. Six call sites now
+go through one helper that clicks through the DOM.
+
+313 assertions: 210 in `test-node.js`, 103 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.23.0 — 2026-11-29
 
 Two failure paths that were wrong, found by asking what happens when the thing that is

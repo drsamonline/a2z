@@ -378,15 +378,32 @@ function getAction(file) {
 
 /* ------------------------------------------------------------------ actions */
 
+/* A canvas is not unbounded. Safari clamps it around 16.7 MP and, when it does, the
+ * assignment to canvas.width silently yields a smaller canvas — so the "conversion"
+ * produces a cropped image and reports it as a success. The clamp is checked rather than
+ * assumed, and a ceiling above which browsers are known to be unreliable is stated. */
+const MAX_PIXELS = 100000000; // 100 MP: above this, every browser is on its own
+
 async function convertImage(file) {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = url;
     await image.decode();
+    const natural = image.naturalWidth * image.naturalHeight;
+    if (natural > MAX_PIXELS) {
+      throw new Error('This image is ' + image.naturalWidth + '×' + image.naturalHeight + ' (' +
+        Math.round(natural / 1000000) + ' MP), over the ' + (MAX_PIXELS / 1000000) +
+        ' MP this page will draw. Browsers crop silently above their canvas limit, so nothing was written.');
+    }
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
+    // The assignment can be clamped. If it was, the output would be a crop, not a conversion.
+    if (canvas.width !== image.naturalWidth || canvas.height !== image.naturalHeight) {
+      throw new Error('This browser capped the canvas at ' + canvas.width + '×' + canvas.height +
+        ' for a ' + image.naturalWidth + '×' + image.naturalHeight + ' image, so the result would be cropped. Nothing was written.');
+    }
     const context = canvas.getContext('2d', {
       alpha: true
     });
@@ -428,6 +445,7 @@ async function convertImage(file) {
       blob = await encode(usedQuality);
     }
     if (blob.type !== mime) throw new Error('Your browser cannot create that image format. Try JPEG or PNG.');
+    if (!blob.size) throw new Error('The browser produced an empty image — it may have hit its canvas limit. Nothing was written.');
     return {
       blob,
       name: outputName(file.name, formatSelect.value === 'jpeg' ? 'jpg' : formatSelect.value),
