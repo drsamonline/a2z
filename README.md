@@ -5,7 +5,7 @@
 <p>
   <a href="https://drsamonline.github.io/a2z/"><img alt="live: online" src="docs/assets/badge-live.svg"></a>
   <a href="https://github.com/drsamonline/a2z/actions/workflows/test.yml"><img alt="build: green" src="docs/assets/badge-build.svg"></a>
-  <img alt="tests: 264 assertions" src="docs/assets/badge-tests.svg">
+  <img alt="tests: 283 assertions" src="docs/assets/badge-tests.svg">
   <a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
   <img alt="offline: no network" src="docs/assets/badge-offline.svg">
   <img alt="runtime deps: 0 CDN" src="docs/assets/badge-deps.svg">
@@ -157,12 +157,12 @@ covers the engine a2z does run.
 Two suites, no framework, no install:
 
 ```bash
-node test-node.js        # 180 assertions — the reader, the engine, and four streams the engine wrote
+node test-node.js        # 199 assertions — the reader, the engine, and four streams the engine wrote
 node browser-check.js    # 84 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
 
 # with a ziptastic binary to hand, the strongest check there is:
-node scripts/cross-check.js ./ziptastic-1.4.5-linux-x86_64   # 96 fields, reader vs engine
+node scripts/cross-check.js ./ziptastic-1.4.5-linux-x86_64   # 116 fields, reader vs engine
 node scripts/fuzz.js 3000                                    # mutated input, no throw
 ```
 

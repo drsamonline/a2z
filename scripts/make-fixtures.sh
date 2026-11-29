@@ -68,6 +68,21 @@ mkdir -p tests/fixtures
 cp "$WORK"/split.dr.001 tests/fixtures/split-001.dr
 cp "$WORK"/split.dr.002 tests/fixtures/split-002.dr
 cp "$WORK"/split.dr.003 tests/fixtures/split-003.dr
+# An SFX-shaped file: the same stream behind a 512-byte DOS stub.
+python3 - "$WORK" <<'PY2'
+import sys, os
+work = sys.argv[1]
+stub = bytearray(512)
+stub[0:2] = b'MZ'
+stub[0x3c:0x40] = (64).to_bytes(4, 'little')
+data = open(os.path.join(work, 'prose.dr'), 'rb').read() if os.path.exists(os.path.join(work, 'prose.dr')) else b''
+PY2
+"$ZT" c "$WORK/prose.txt" -o "$WORK/prose-whole.dr" --force
+python3 -c "
+import sys
+stub = bytearray(512); stub[0:2] = b'MZ'; stub[0x3c:0x40] = (64).to_bytes(4, 'little')
+open('tests/fixtures/sfx.dr','wb').write(bytes(stub) + open('$WORK/prose-whole.dr','rb').read())
+"
 
 for f in tests/fixtures/*.dr; do
   printf '%-40s %s bytes\n' "$f" "$(wc -c < "$f")"

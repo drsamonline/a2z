@@ -47,6 +47,14 @@
    * `scripts/measure-store-rule.js` reports what this actually decides on real files. */
   var TRIAL_LIMIT = 4 * 1024 * 1024;
 
+  /* A6 — the ceiling the ZIP format itself imposes without Zip64, and the vendored writer
+   * does not implement Zip64 (the string does not occur in fflate 0.8.2 at all). Past these
+   * numbers fflate does not fail: it writes an archive whose entry count has wrapped, so
+   * 65,536 files come back as "the archive is empty" and 70,000 come back as 4,464. A
+   * corrupt archive that reports success is worse than a refusal, so the refusal is here. */
+  var MAX_ENTRIES = 65535;
+  var MAX_ARCHIVE_BYTES = 4294967295; // 4 GiB - 1, the largest a 32-bit ZIP record can describe
+
   function toBytes(input) {
     if (input instanceof Uint8Array) return input;
     if (input instanceof ArrayBuffer) return new Uint8Array(input);
@@ -196,6 +204,20 @@
   function zip(files, opts) {
     opts = opts || {};
     var f = fflate_();
+    if (files.length > MAX_ENTRIES) {
+      return Promise.reject(new Error('A ZIP without Zip64 cannot hold more than ' + MAX_ENTRIES.toLocaleString('en-IN') +
+        ' entries, and this writer does not implement Zip64. This batch has ' + files.length.toLocaleString('en-IN') +
+        ' — split it into smaller archives.'));
+    }
+    var totalBytes = 0;
+    for (var t = 0; t < files.length; t++) {
+      var raw = files[t] && files[t].data;
+      totalBytes += raw && raw.length ? raw.length : (raw && raw.byteLength ? raw.byteLength : 0);
+    }
+    if (totalBytes > MAX_ARCHIVE_BYTES) {
+      return Promise.reject(new Error('A ZIP without Zip64 cannot describe an archive over 4 GB, and this writer does not implement Zip64. This batch is ' +
+        human(totalBytes) + ' — split it into smaller archives.'));
+    }
     var level = levelOf(opts.level);
     var smart = opts.smart !== false;
     var entries = {};
@@ -302,6 +324,8 @@
     zip: zip,
     unzip: unzip,
     repack: repack,
+    MAX_ENTRIES: MAX_ENTRIES,
+    MAX_ARCHIVE_BYTES: MAX_ARCHIVE_BYTES,
     storeDecision: storeDecision,
     safeEntryName: safeEntryName,
     isPrecompressed: isPrecompressed,

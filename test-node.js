@@ -287,7 +287,9 @@ async function main() {
     { file: 'table.dr', blocks: 1, modes: ['LZMA2_FALLBACK'], access: 'archive', crc: 'ad746d0c' },
     { file: 'parallel-blocks.dr', blocks: 4, modes: ['PPMD', 'PPMD', 'PPMD', 'PPMD'], access: 'independent', crc: 'c4ea4abd' },
     { file: 'max-ratio.dr', blocks: 1, modes: ['PPMD'], access: 'archive', crc: 'bc086722' },
-    { file: 'png.dr', blocks: 1, modes: ['RANS_CTX'], access: 'archive', crc: '6b43ec78' }
+    { file: 'png.dr', blocks: 1, modes: ['RANS_CTX'], access: 'archive', crc: '6b43ec78' },
+    // A real stream behind a 512-byte DOS stub, as an SFX would ship it.
+    { file: 'sfx.dr', blocks: 1, modes: ['PPMD'], access: 'archive', crc: 'bc086722' }
   ];
 
   for (const expected of expectations) {
@@ -312,6 +314,15 @@ async function main() {
   ok('a --parallel stream is not reported as failing', parallel.ok);
   ok('the parallel flag is named', parallel.header.flagList.some(f => f.name === 'parallel'), JSON.stringify(parallel.header.flagList));
   ok('block access matches ziptastic info', parallel.header.blockAccessText === 'each block decodes on its own (--parallel)');
+
+  // The stub rule, against a stream that really has one in front of it: the offset table
+  // counts from the 'C' of CHCE, so the stored offset is unchanged and only the file
+  // position moves.
+  const sfx = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'sfx.dr'))));
+  equal('a stub is measured', sfx.stubBytes, 512);
+  equal('the stored offset ignores the stub', sfx.blocks[0].offset, 20);
+  equal('the file position includes it', sfx.blocks[0].fileOffset, 532);
+  ok('a stream behind a stub verifies', (await DrInspect.verify(sfx, webSha)).ok);
 
   // Two flags at once: --max-ratio also turns on the coarse index, so the byte is 0x03.
   const maxRatio = DrInspect.parse(new Uint8Array(fs.readFileSync(path.join(FIXTURES, 'max-ratio.dr'))));
@@ -376,6 +387,24 @@ async function main() {
   ok('the manifest is still checked on a stream that failed elsewhere', brokenVerification.checked === true,
     JSON.stringify(brokenVerification).slice(0, 120));
   ok('and it catches the edit', brokenVerification.ok === false);
+
+  /* -------------------------------------------------- CHCE: the reader is fast */
+  section('CHCE v8 — a large stream parses quickly');
+  {
+    // 400 blocks, built the same way as the synthetic fixtures. The claim in the docs is
+    // "a few milliseconds"; this is the assertion behind it.
+    const blocks = Array.from({ length: 400 }, (_, i) => ({ mode: i % 6, data: Buffer.from(('block ' + i + ' ').repeat(64)) }));
+    const big = buildStream({ blocks });
+    const started = process.hrtime.bigint();
+    const parsed = DrInspect.parse(big.bytes);
+    const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+    equal('400 blocks are read', parsed.blocks.length, 400);
+    ok('a 400-block stream parses in under 100 ms', elapsedMs < 100, elapsedMs.toFixed(1) + ' ms');
+    const verifyStarted = process.hrtime.bigint();
+    await DrInspect.verify(parsed, webSha);
+    const verifyMs = Number(process.hrtime.bigint() - verifyStarted) / 1e6;
+    ok('and verifies in under 100 ms', verifyMs < 100, verifyMs.toFixed(1) + ' ms');
+  }
 
   /* ------------------------------------------------------------ CHCE: fuzz */
   section('CHCE v8 — mutated input never throws');
@@ -468,6 +497,21 @@ async function main() {
   ok('an empty ZIP is still a valid archive', emptyZip.length > 0);
 
   await rejects('unzipping nonsense fails cleanly', Compression.unzip(Buffer.from('not a zip at all')), /ZIP|readable/);
+
+  section('compression — the ZIP ceiling');
+  // A6: fflate 0.8.2 has no Zip64. Past 65,535 entries it writes a corrupt archive whose
+  // count has wrapped — 65,536 files read back as "the archive is empty", 70,000 as 4,464.
+  // The guard turns that silent corruption into a refusal.
+  {
+    const tooMany = Array.from({ length: 65536 }, (_, i) => ({ name: 'f' + i + '.txt', data: new Uint8Array([1]) }));
+    await rejects('65,536 entries are refused, not silently corrupted',
+      Compression.zip(tooMany, { level: 1 }), /65,535 entries/);
+    const justFits = Array.from({ length: 200 }, (_, i) => ({ name: 'f' + i + '.txt', data: new Uint8Array([i & 255]) }));
+    const archive = await Compression.zip(justFits, { level: 1 });
+    equal('a batch under the ceiling still round-trips', (await Compression.unzip(archive)).length, 200);
+    equal('the ceiling is exported for the UI to quote', Compression.MAX_ENTRIES, 65535);
+    equal('the archive ceiling is 4 GiB − 1', Compression.MAX_ARCHIVE_BYTES, 4294967295);
+  }
 
   section('compression — repack');
   const packageZip = await Compression.zip([

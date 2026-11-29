@@ -3,6 +3,40 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.16.0 — 2026-11-29
+
+A corrupt archive that reported success, and a fixture that made the offset rules explicit.
+
+**A6 — the ZIP ceiling was not untested, it was unsupported.** fflate 0.8.2 has no Zip64 —
+the string does not occur in the build at all. Past 65,535 entries it does not fail, it
+writes an archive whose entry count has wrapped:
+
+| entries | what came back |
+|---|---|
+| 65,535 | 65,535 — correct |
+| 65,536 | **"the archive is empty"** |
+| 70,000 | **4,464** (70,000 − 65,536) |
+
+A corrupt archive that reports success is worse than a refusal, so `Compression.zip()` now
+refuses above 65,535 entries or 4 GiB − 1 of input, with the numbers in the message. Both
+ceilings are exported so the UI can quote them, and three assertions hold the guard.
+
+**SFX, with a real stub.** `sfx.dr` is `prose.dr` behind a 512-byte DOS stub, written by
+the engine and then prefixed. It proves the offset rule on a real file: the table stores
+**20**, the file position is **532**, and both are reported.
+
+**And that fixture found a parity mistake.** `ziptastic info` prints a block's position in
+the *file*; the offset table stores it relative to the stream. They agree on every
+unstubbed archive, which is why nobody noticed — on `sfx.dr` they differ by the stub. The
+cross-check now compares the file position, `docs/ZIPTASTIC.md` records which is which, and
+the comparison reads **116 fields agree, 0 disagree** over nine fixtures.
+
+**The reader is fast, asserted.** A 400-block stream parses and verifies in under 100 ms
+each — the claim the README makes, now a test rather than a hope.
+
+281 assertions: 199 in `test-node.js`, 84 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.15.0 — 2026-11-29
 
 A split archive is now read as what it is: several parts of one stream.

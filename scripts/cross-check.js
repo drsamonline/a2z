@@ -115,6 +115,9 @@ for (const item of cases) {
   compare('crc32', report.header.crc32Hex, (info.fields.crc32 || '').replace(/^0x/, '').toLowerCase());
   compare('blocks', report.blocks.length, Number(info.fields.blocks));
   compare('block access', report.header.blockAccessText, info.fields['block access']);
+  // A stream behind an SFX stub: the CLI prints the prefix, the reader measures it.
+  const prefix = (info.fields.prefix || '').match(/^(\d+) bytes before the magic$/);
+  compare('stub prefix', report.stubBytes, prefix ? Number(prefix[1]) : 0);
   compare('layer bytes', report.header.layers.map(b => '0x' + b.toString(16).padStart(2, '0')).join(' '),
     (info.fields.layers || '').split(' ').slice(0, 3).join(' '));
 
@@ -123,7 +126,10 @@ for (const item of cases) {
   for (let i = 0; i < Math.min(report.blocks.length, theirs.length); i++) {
     const mine = report.blocks[i];
     const engine = theirs[i];
-    compare('block ' + i + ' offset', mine.offset, engine.offset);
+    // The CLI prints the block's position in the *file*; the offset table stores it
+    // relative to the stream. They differ only when a stub sits in front, and `fileOffset`
+    // is the one that matches the CLI.
+    compare('block ' + i + ' offset', mine.fileOffset, engine.offset);
     compare('block ' + i + ' csize', mine.compressedSize, engine.csize);
     compare('block ' + i + ' usize', mine.uncompressedSize, engine.usize);
     compare('block ' + i + ' mode', mine.modeName, engine.mode);

@@ -154,7 +154,7 @@ value appears under, so a report and a terminal transcript can be read side by s
 | `block table` | `checks` (offset table, trailer) | `integrity` | the CLI reports bytes read; the reader reports each check |
 | `block access` | `header.blockAccessText` | `block access` | same sentence |
 | table `#` | `block.index` | `#` | |
-| table `offset` | `block.offset` | `offset` | counted from the `C` of `CHCE` |
+| table `offset` | `block.fileOffset` | `offset` | **the CLI prints the position in the file**; the table stores it relative to the stream, and the two differ only when a stub sits in front (`block.offset` is the stored value, `block.fileOffset` the file position) |
 | table `csize` | `block.compressedSize` | `payload` | |
 | table `usize` | `block.uncompressedSize` | `plain` | |
 | table `mode` | `block.modeName` | `backend` | same names, from `mode_name()` |

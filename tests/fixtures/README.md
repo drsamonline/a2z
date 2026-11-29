@@ -10,6 +10,7 @@ Four `.dr` files, written by **ziptastic 1.4.5** — not by this repository.
 | `parallel-blocks.dr` | 13,681 | **`--parallel`**: flag `0x10`, four self-contained PPMd blocks, `-b 64` |
 | `max-ratio.dr` | 8,670 | **two flags at once** — `--max-ratio` also turns on the coarse index, so the byte is `0x03` |
 | `png.dr` | 854 | a real PNG: the engine chose `RANS_CTX`, and the reader has to name it |
+| `sfx.dr` | 9,182 | a real stream behind a **512-byte DOS stub**: the offset table counts from the `C` of `CHCE`, so the stored offsets do not move and only the file position does |
 | `split-001..003.dr` | 4,112 + 4,112 + 494 | **`--split-size 4K`**: three parts of one stream, each ending in a 16-byte `ZS01` footer (`u32 index`, `u32 count`, `u32 total`, `"ZS01"`). Reassembled they reproduce `prose.dr` **byte for byte** |
 
 ## Why they exist

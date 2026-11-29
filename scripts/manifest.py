@@ -33,6 +33,7 @@ TRACKED = [
     "tests/fixtures/table.dr", "tests/fixtures/parallel-blocks.dr",
     "tests/fixtures/max-ratio.dr", "tests/fixtures/png.dr",
     "tests/fixtures/split-001.dr", "tests/fixtures/split-002.dr", "tests/fixtures/split-003.dr",
+    "tests/fixtures/sfx.dr",
     "404.html", "tailwind.config.js", "test-node.js", "browser-check.js",
     ".github/workflows/test.yml", "PAGES.json", ".nojekyll",
 ]

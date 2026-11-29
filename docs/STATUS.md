@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.15.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.16.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -66,6 +66,9 @@ Version: 2.15.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 51 | Queue memory is opt-in and stores names, not bytes | `app.js`, `PRIVACY.md` | browser suite: 4 assertions |
 | 52 | **Split archives reassembled from their `ZS01` parts** | `dr-inspect.js` `reassemble()` | `test-node.js`: *reassembly reproduces the whole archive byte for byte* |
 | 53 | A lone part says which part it is, and warns against `cat` | `dr-inspect.js`, `app.js` | browser suite: *a lone part warns against cat* |
+| 54 | **ZIP ceilings enforced** — 65,535 entries, 4 GiB − 1 — instead of silent corruption | `compression.js` | `test-node.js`: *65,536 entries are refused, not silently corrupted* |
+| 55 | An SFX stub is measured on a real stream, and both offsets are reported | `dr-inspect.js`, `tests/fixtures/sfx.dr` | `test-node.js`: *the file position includes it* |
+| 56 | A 400-block stream parses and verifies in under 100 ms each | — | `test-node.js`: 2 timing assertions |
 
 ### 1.2 Offline
 
@@ -112,7 +115,7 @@ Version: 2.15.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 43 | A `--parallel` stream (flag `0x10`) is accepted, not failed | `test-node.js`: *a `--parallel` stream is not reported as failing* |
 | 44 | A shrinking Layer 0 is reported as a fact | `test-node.js`: *a shrinking Layer 0 is reported as a fact, not a failure* |
 | 45 | The manifest is checked even when another check failed | `test-node.js`: *and it catches the edit* |
-| 46 | **96 fields cross-checked against `ziptastic info`**, including a reassembled split set | `scripts/cross-check.js`, CI job | `node scripts/cross-check.js <binary>` |
+| 46 | **116 fields cross-checked against `ziptastic info`**, including a reassembled split set and an SFX stub | `scripts/cross-check.js`, CI job | `node scripts/cross-check.js <binary>` |
 | 46b | Six engine fixtures, including a two-flag stream and a real PNG | `tests/fixtures/` | `test-node.js`: 44 fixture assertions |
 | 47 | **Fuzzed**: 3,000 mutations, no throw, no false verification | `scripts/fuzz.js`, CI step | `node scripts/fuzz.js 3000` |
 | 48 | Only the CSV numeric Layer 0 transform has been observed in a real stream | `tests/fixtures/` | nested-ZIP and PNG inputs came back `RAW`, 0% ratio |
@@ -129,11 +132,11 @@ Version: 2.15.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 180 | `node test-node.js` |
+| Node | 199 | `node test-node.js` |
 | Headless Chromium | 84 | `node browser-check.js` |
-| Cross-check vs engine | 96 fields | `node scripts/cross-check.js <binary>` |
+| Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
-| **Total assertions** | **264** | plus 96 fields and 3,000 mutations |
+| **Total assertions** | **283** | plus 116 fields and 3,000 mutations |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
