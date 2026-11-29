@@ -223,6 +223,9 @@ browser-check.js    the headless-browser suite
 Nothing is built at runtime. `index.html` plus its files is the app; open it from a web
 server, or from a USB stick.
 
+Deployed on GitHub Pages only — branch `main`, folder `/`, no build step and no other host.
+The source is the download: `git clone https://github.com/drsamonline/a2z.git`.
+
 ## Licence
 
 PolyForm Noncommercial 1.0.0 — free for personal, hobby, educational and other

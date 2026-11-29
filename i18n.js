@@ -21,7 +21,6 @@
     'nav.compression': { en: 'Compression', hi: 'संपीड़न', gu: 'સંકોચન' },
     'nav.ziptastic': { en: 'Ziptastic', hi: 'ज़िप्टैस्टिक', gu: 'ઝિપ્ટાસ્ટિક' },
     'nav.formats': { en: 'Formats', hi: 'फ़ॉर्मैट', gu: 'ફોર્મેટ' },
-    'nav.download': { en: 'Download project ZIP', hi: 'प्रोजेक्ट ZIP डाउनलोड करें', gu: 'પ્રોજેક્ટ ZIP ડાઉનલોડ કરો' },
     'skip': { en: 'Skip to the workspace', hi: 'सीधे कार्यक्षेत्र पर जाएँ', gu: 'સીધા કાર્યક્ષેત્ર પર જાઓ' },
 
     /* ---- hero ---- */

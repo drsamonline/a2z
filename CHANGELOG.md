@@ -3,6 +3,29 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.14.0 — 2026-11-29
+
+The "Download project ZIP" button is gone, and this repository is deployed on GitHub Pages
+only.
+
+**Removed: the project ZIP button.** It sat in the header, fetched sixteen files back from
+the server it was served from, and zipped them — a download button for the page you are
+already looking at. The repository is the source: `git clone`, or the green Code button.
+The handler, its file list and the `nav.download` string all went with it.
+
+**Deployment is GitHub Pages and nothing else.** There is no `netlify.toml`, no
+`_redirects`, no build hook and no deploy configuration of any kind in this repository, and
+nothing has ever been deployed from here to Netlify. `PAGES.json` records that the app sits
+at the root of `main` by hand, which is the whole deployment story.
+
+**To enable it:** the owner flips one switch —
+`https://github.com/drsamonline/a2z/settings/pages` → *Source: Deploy from a branch* →
+branch `main`, folder `/` → Save. The API refuses this to the app's token (403), which is
+why it is a click rather than a commit.
+
+248 assertions: 168 in `test-node.js`, 80 in `browser-check.js`, 84 cross-checked fields
+against the engine, 3,000 fuzz iterations.
+
 ## 2.13.0 — 2026-11-29
 
 A 517 KB download that should never have happened, and the last open decision taken the

@@ -1199,37 +1199,6 @@ if (drCompareInput) {
   });
 }
 
-/* ------------------------------------------------------- project download */
-
-const PROJECT_FILES = [
-  'index.html', 'theme.css', 'app.js', 'compression.js', 'dr-inspect.js',
-  'styles/app.css', 'README.md', 'LICENSE', 'VERSION',
-  'vendor/export-kit.js', 'vendor/fflate.min.js', 'vendor/pdf-lib.min.js',
-  'assets/fonts/dm-sans-var.woff2', 'assets/fonts/manrope-var.woff2', 'assets/icon.svg'
-];
-
-document.getElementById('project-download').addEventListener('click', async event => {
-  event.preventDefault();
-  const link = event.currentTarget;
-  const original = link.innerHTML;
-  link.innerHTML = '<span>Preparing project…</span>';
-  try {
-    const entries = [];
-    for (const path of PROJECT_FILES) {
-      const response = await fetch(path);
-      if (!response.ok) continue; // a file that is not served is skipped, not fatal
-      entries.push({ name: path, data: new Uint8Array(await response.arrayBuffer()) });
-    }
-    if (!entries.length) throw new Error('nothing could be read');
-    const archived = await Compression.zip(entries, { level: 'maximum', smart: false });
-    downloadBlob(bytesBlob(archived, 'application/zip'), 'a2z-project.zip');
-  } catch (_) {
-    setStatus('Project ZIP could not be created. Make sure the site is served from a web server, not opened as a file.', 'error');
-  } finally {
-    link.innerHTML = original;
-  }
-});
-
 /* ------------------------------------------------------------------- i18n */
 
 function applyLanguage() {
