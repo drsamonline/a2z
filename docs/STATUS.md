@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.28.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.29.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -86,6 +86,8 @@ Version: 2.28.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 70 | A repack that would grow the file returns the original **intact** | `app.js` `repackOffice()` | the size is read before the buffer is transferred |
 | 71 | **Smart optimize runs** without a format or quality, and an undecodable image is preserved | `app.js` `updateProcessAvailability()`, `loadImage()` | browser suite: 4 assertions |
 | 72 | An image that never decodes fails in ~36 ms instead of hanging | `app.js` `loadImage()` | `onerror` plus a 20 s timeout |
+| 73 | A **corrupt PDF is refused**, never replaced by an empty document | `app.js` `optimizePdf()` | browser suite: *a corrupt PDF is refused, not saved as an empty document* |
+| 74 | Corrupt PDF, audio and image all fail quickly, with a reason | — | browser suite: 5 assertions |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
 | 61 | `VERSION`, the service-worker cache name and the badge agree | `test-node.js` consistency section | `node test-node.js` |
 
@@ -152,11 +154,11 @@ Version: 2.28.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 214 | `node test-node.js` |
-| Headless Chromium | 124 | `node browser-check.js` |
+| Headless Chromium | 129 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **338** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **343** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.

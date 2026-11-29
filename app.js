@@ -686,7 +686,21 @@ function waitForPdfLib() {
 
 async function optimizePdf(file) {
   const PDFLib = await waitForPdfLib();
-  const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+  const source = new Uint8Array(await file.arrayBuffer());
+  let pdf;
+  try {
+    pdf = await PDFLib.PDFDocument.load(source);
+  } catch (error) {
+    throw new Error('This file could not be read as a PDF (' + (error.message || 'parse error') + '). Nothing was written — choose ZIP to keep the original.');
+  }
+  // pdf-lib is lenient enough to "load" a file that is not a PDF at all and hand back a
+  // document with no pages; saving that produces a small, valid, empty PDF and reports a
+  // result. An empty document is not the user's document, so it is refused.
+  let pageCount = 0;
+  try { pageCount = pdf.getPageCount(); } catch (_) { pageCount = 0; }
+  if (!pageCount) {
+    throw new Error('This PDF has no readable pages, so it is probably corrupt. Nothing was written — choose ZIP to keep the original.');
+  }
   const bytes = await pdf.save({
     useObjectStreams: true,
     addDefaultPage: false

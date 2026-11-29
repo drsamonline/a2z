@@ -3,6 +3,38 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.29.0 — 2026-11-29
+
+A corrupt PDF was replaced by an empty one, and three corrupt inputs are now tested.
+
+**The PDF case.** `pdf-lib` is lenient enough to "load" a file that is not a PDF and hand
+back a document with **no pages**. Saving that produces a small, valid, empty PDF — and the
+app reported it as a result. The user's document would be gone, replaced by nothing, with a
+green tick beside it.
+
+Two guards: a load that throws is reported as *"could not be read as a PDF … choose ZIP to
+keep the original"*, and a document whose page count is zero (or whose page count cannot be
+read at all — `getPageCount()` throws on the garbage case) is refused the same way.
+
+**Three corrupt inputs, asserted.** PDF, audio and image each now have to fail as corrupt,
+quickly, and with a reason:
+
+| input | outcome |
+|---|---|
+| a 12-byte "PDF" | refused in 0.6 s — *no readable pages* |
+| an ID3 header with nothing after it | refused in 0.7 s — *unable to decode audio data* |
+| a PNG signature and three bytes | refused — *could not be decoded as an image* |
+
+The third one had already been fixed in 2.28.0; it is asserted now so it stays fixed.
+
+**A probe that lied.** My first version of this test reported the image case as "hung" — it
+had picked the explicit Image action without choosing a format and quality, so the Run
+button was correctly disabled and nothing happened. The probe now sets them, which is also
+what a person does.
+
+343 assertions: 214 in `test-node.js`, 129 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.28.0 — 2026-11-29
 
 "Smart optimize" could not be run.

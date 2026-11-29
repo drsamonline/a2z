@@ -305,6 +305,53 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- corrupt input fails as corrupt, and never as a silent empty file ---- */
+  console.log('\ncorrupt input');
+  const corrupt = await page.evaluate(async () => {
+    async function attempt(name, bytes, type, action) {
+      document.querySelector('#clear-files').click();
+      document.getElementById('target-size').value = '';
+      addFiles([new File([new Uint8Array(bytes)], name, { type })]);
+      const select = document.getElementById('action-select');
+      select.value = action;
+      select.dispatchEvent(new Event('change'));
+      // The explicit Image action requires a format and a quality; the button is disabled
+      // without them, which would look like a hang.
+      if (action === 'image') {
+        document.getElementById('quality-select').value = '0.82';
+        document.getElementById('quality-select').dispatchEvent(new Event('change'));
+        document.getElementById('format-select').value = 'jpeg';
+        document.getElementById('format-select').dispatchEvent(new Event('change'));
+      }
+      await new Promise(r => setTimeout(r, 200));
+      const started = Date.now();
+      document.getElementById('process-button').click();
+      const outcome = await Promise.race([
+        new Promise(resolve => {
+          const tick = () => {
+            if (document.querySelector('#results .save-one, #results .bg-red-50')) return resolve('settled');
+            setTimeout(tick, 100);
+          };
+          tick();
+        }),
+        new Promise(resolve => setTimeout(() => resolve('hung'), 15000))
+      ]);
+      return { outcome, ms: Date.now() - started, text: document.getElementById('results').textContent.replace(/\s+/g, ' ').slice(0, 180) };
+    }
+    return {
+      pdf: await attempt('bad.pdf', [37, 80, 68, 70, 45, 49, 46, 55, 10, 1, 2, 3], 'application/pdf', 'pdf'),
+      audio: await attempt('bad.mp3', [73, 68, 51, 4, 0, 0, 0, 0, 1, 2, 3], 'audio/mpeg', 'audio'),
+      png: await attempt('bad.png', [137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3], 'image/png', 'image')
+    };
+  });
+  ok('a corrupt PDF is refused, not saved as an empty document',
+    /no readable pages/.test(corrupt.pdf.text) && corrupt.pdf.outcome === 'settled', corrupt.pdf.text);
+  ok('a corrupt PDF settles quickly', corrupt.pdf.ms < 15000, corrupt.pdf.ms + ' ms');
+  ok('a corrupt audio file is refused with a reason', /decode audio|audio/i.test(corrupt.audio.text), corrupt.audio.text);
+  ok('a corrupt image is refused with a reason', /could not be decoded|capped the canvas/i.test(corrupt.png.text), JSON.stringify(corrupt.png));
+  ok('none of the three hung', [corrupt.pdf, corrupt.audio, corrupt.png].every(r => r.outcome === 'settled'));
+  await clearQueue(page);
+
   /* ---- Smart optimize must be usable -------------------------------------- */
   console.log('\nSmart optimize');
   const smart = await page.evaluate(async () => {
