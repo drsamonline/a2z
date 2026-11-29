@@ -397,7 +397,7 @@ async function main() {
   const secondPath = path.join(fixtures, 'compare.dr');
   fs.writeFileSync(secondPath, (() => {
     const base = buildStream();
-    const parsed = require('/scratch/work/repo/dr-inspect.js').parse(new Uint8Array(base));
+    const parsed = require(path.join(__dirname, 'dr-inspect.js')).parse(new Uint8Array(base));
     const sharedDigest = Buffer.from(parsed.blocks[0].sha256, 'hex');
     const extra = Buffer.from('a second archive, one block in common');
     const digest = crypto.createHash('sha256').update(extra).digest();
@@ -678,7 +678,7 @@ async function main() {
 
   /* ---- screenshot, for a human to look at --------------------------------- */
   await page.evaluate(() => { document.querySelector('#dr-report').scrollIntoView(); });
-  await page.screenshot({ path: '/scratch/work/page.png', fullPage: true });
+  await page.screenshot({ path: path.join(fixtures, 'page.png'), fullPage: true });
 
   /* ---- the USB-stick claim: the same page from file:// -------------------- */
   console.log('\nfrom a file:// URL');

@@ -14,6 +14,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ZT="${ZT:?set ZT to a ziptastic binary, e.g. ZT=./ziptastic-1.4.5-linux-x86_64}"
+# A relative path without a slash is not found by the shell, so make it absolute.
+case "$ZT" in
+  /*) : ;;
+  *) ZT="$(cd "$(dirname "$ZT")" && pwd)/$(basename "$ZT")" ;;
+esac
 [ -x "$ZT" ] || { echo "not executable: $ZT" >&2; exit 1; }
 "$ZT" --version
 
