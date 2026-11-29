@@ -226,7 +226,9 @@
       var name = String(file.name).replace(/^\/+/, '');
       if (!name) return;
       var data = toBytes(file.data);
-      var entryLevel = smart ? storeDecision(name, data, level) : level;
+      // An explicit store list wins: some formats require an entry to be uncompressed.
+      var forcedStore = (opts.store || []).indexOf(name) !== -1;
+      var entryLevel = forcedStore ? 0 : (smart ? storeDecision(name, data, level) : level);
       if (entryLevel === 0) stored.push(name);
       var meta = { level: entryLevel };
       if (file.date) meta.mtime = file.date instanceof Date ? file.date : new Date(file.date);
@@ -265,9 +267,26 @@
 
   /* Rewrite a ZIP-based container (docx, xlsx, epub, apk…) at a higher level. Entries
    * that are already compressed inside — the images in a docx, say — are left stored. */
+  /* A package with a `mimetype` entry is an OCF/ODF container — EPUB, ODT, ODS, ODP. Both
+   * specs require that entry to be the *first* in the archive and *stored*, not deflated.
+   * Rezipping everything at level 9 breaks both rules and produces a file that readers
+   * reject, so the entry is moved to the front and kept uncompressed. */
   function repack(container, opts) {
+    var settings = opts || { level: 'maximum' };
     return unzip(container).then(function (entries) {
-      return zip(entries, opts || { level: 'maximum' });
+      var mimetype = null;
+      var rest = [];
+      entries.forEach(function (entry) {
+        if (entry.name === 'mimetype' && !mimetype) mimetype = entry;
+        else rest.push(entry);
+      });
+      if (!mimetype) return zip(entries, settings);
+      var ordered = [mimetype].concat(rest);
+      return zip(ordered, {
+        level: settings.level,
+        smart: settings.smart,
+        store: ['mimetype']
+      });
     });
   }
 

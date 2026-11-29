@@ -686,10 +686,15 @@ async function repackOffice(file) {
       name: outputName(file.name, 'zip')
     };
   }
-  const repacked = await inWorkerOrHere('repack', { bytes, level, smart: true }, reportProgress(file.name));
+  // The worker takes ownership of the buffer it is given (transferables), which detaches
+  // this one — so the size is recorded first and a copy goes to the worker. Comparing
+  // against a detached view reads 0 and "returns the original unchanged", which is an
+  // empty file with a success message.
+  const originalSize = bytes.length;
+  const repacked = await inWorkerOrHere('repack', { bytes: bytes.slice(), level, smart: true }, reportProgress(file.name));
   // Recompressing a package only helps if it actually got smaller; a package that grew is
   // handed back untouched, so the action never makes a document worse.
-  if (repacked.length >= bytes.length) {
+  if (repacked.length >= originalSize) {
     return {
       blob: bytesBlob(bytes, file.type || 'application/octet-stream'),
       name: file.name,

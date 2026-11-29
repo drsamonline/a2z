@@ -103,11 +103,15 @@ async function zipWithProgress(message, id, progress) {
 }
 
 async function repackWithProgress(message, id, progress) {
+  // Delegate to Compression.repack(), which owns the rules for this job — including the
+  // OCF rule that `mimetype` must stay first and stored. Doing the unzip/zip here as well
+  // meant two implementations, and this one passed `entry.bytes` where the data lives in
+  // `entry.data`: every repack in the worker failed with "Expected bytes, a string or an
+  // ArrayBuffer", which no test covered because no test ran the office action.
   progress(0, 2, 'unpacking');
-  const entries = await Compression.unzip(message.bytes);
   if (cancelled.has(id)) throw new Error('cancelled');
-  progress(1, 2, 'recompressing ' + entries.length + ' entries');
-  const archive = await Compression.zip(entries.map(toEntry), { level: message.level, smart: message.smart !== false });
+  progress(1, 2, 'recompressing');
+  const archive = await Compression.repack(message.bytes, { level: message.level, smart: message.smart !== false });
   progress(2, 2, 'done');
   return archive;
 }

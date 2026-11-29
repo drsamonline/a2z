@@ -622,6 +622,35 @@ async function main() {
 
   await rejects('unzipping nonsense fails cleanly', Compression.unzip(Buffer.from('not a zip at all')), /ZIP|readable/);
 
+  section('compression — the OCF mimetype rule');
+  // EPUB and ODF require `mimetype` to be the first entry and stored. Rezipping everything
+  // at level 9 broke both rules, and readers reject the result.
+  {
+    const container = await Compression.zip([
+      { name: 'mimetype', data: Buffer.from('application/epub+zip') },
+      { name: 'META-INF/container.xml', data: Buffer.from('<container/>'.repeat(20)) },
+      { name: 'content.opf', data: Buffer.from('<package/>'.repeat(20)) }
+    ], { level: 0, smart: false });
+    const repacked = await Compression.repack(container, { level: 'maximum' });
+    const buf = Buffer.from(repacked);
+    const at = buf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    const method = buf.readUInt16LE(at + 10);
+    const nameLength = buf.readUInt16LE(at + 28);
+    const firstName = buf.slice(at + 46, at + 46 + nameLength).toString();
+    equal('mimetype is the first entry after a repack', firstName, 'mimetype');
+    equal('mimetype is stored, not deflated', method, 0);
+    const entries = await Compression.unzip(repacked);
+    equal('nothing was lost in the repack', entries.length, 3);
+
+    // A container without a mimetype keeps the normal level rules.
+    const plain = await Compression.zip([
+      { name: 'a.txt', data: Buffer.from('x'.repeat(500)) }
+    ], { level: 'maximum' });
+    const plainRepacked = await Compression.repack(plain, { level: 'maximum' });
+    const plainAt = Buffer.from(plainRepacked).indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    equal('an ordinary archive still deflates', Buffer.from(plainRepacked).readUInt16LE(plainAt + 10), 8);
+  }
+
   section('compression — the ZIP ceiling');
   // A6: fflate 0.8.2 has no Zip64. Past 65,535 entries it writes a corrupt archive whose
   // count has wrapped — 65,536 files read back as "the archive is empty", 70,000 as 4,464.

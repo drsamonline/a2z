@@ -305,6 +305,47 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- an EPUB keeps its mimetype first and stored ------------------------ */
+  console.log('\nan EPUB through the office action');
+  const epubFixturePath = path.join(fixtures, 'book.epub');
+  const epubBytes = await page.evaluate(async () => {
+    const archive = await Compression.zip([
+      { name: 'mimetype', data: new TextEncoder().encode('application/epub+zip') },
+      { name: 'META-INF/container.xml', data: new TextEncoder().encode('<container/>'.repeat(40)) },
+      { name: 'OEBPS/content.opf', data: new TextEncoder().encode('<package/>'.repeat(40)) }
+    ], { level: 0, smart: false });
+    return Array.from(archive);
+  });
+  fs.writeFileSync(epubFixturePath, Buffer.from(epubBytes));
+  await clearQueue(page);
+  await (await page.$('#file-input')).uploadFile(epubFixturePath);
+  await page.select('#action-select', 'office');
+  await new Promise(r => setTimeout(r, 150));
+  await page.click('#process-button');
+  await page.waitForFunction(() => document.querySelectorAll('#results .save-one').length > 0, { timeout: 20000 });
+  const epubCheck = await page.evaluate(async () => {
+    const output = outputFiles[outputFiles.length - 1];
+    const bytes = new Uint8Array(await output.blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    // First central-directory record: method at +10, name length at +28, name at +46.
+    let at = -1;
+    for (let i = 0; i < bytes.length - 4; i++) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x01 && bytes[i + 3] === 0x02) { at = i; break; }
+    }
+    if (at < 0) return { error: 'no central directory' };
+    const method = view.getUint16(at + 10, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const name = new TextDecoder().decode(bytes.slice(at + 46, at + 46 + nameLength));
+    const entries = await Compression.unzip(bytes);
+    return { method, name, count: entries.length, outputName: output.name };
+  });
+  ok('the repacked EPUB still starts with mimetype', epubCheck.name === 'mimetype', JSON.stringify(epubCheck));
+  ok('and keeps it stored', epubCheck.method === 0, String(epubCheck.method));
+  ok('with every entry still there', epubCheck.count === 3, String(epubCheck.count));
+  fs.unlinkSync(epubFixturePath);
+  await clearQueue(page);
+
+  /* ---- an EPUB keeps its mimetype first and stored ------------------------ */
   /* ---- two files with one name must not produce one output ---------------- */
   console.log('\nwhen two files share a name');
   const duplicate = await page.evaluate(async () => {

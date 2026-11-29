@@ -3,6 +3,30 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.27.0 — 2026-11-29
+
+The Office and EPUB action had never worked, and no test noticed.
+
+**Three faults, stacked.** The first two hid the third.
+
+| # | fault | what a user saw |
+|---|---|---|
+| 1 | the worker's repack passed `entry.bytes` where `Compression.unzip` puts the data in `entry.data` | "Expected bytes, a string or an ArrayBuffer" — **every** Office/EPUB/ODT file failed |
+| 2 | the worker took ownership of the buffer it was given (transferables), detaching the caller's view; `repackOffice` then compared `repacked.length >= bytes.length` against a **detached** array, which reads 0 | "already at its smallest — returned unchanged", i.e. an **empty file** reported as success |
+| 3 | repack was implemented twice — in the worker and in `compression.js` — so the OCF rule I had just added (EPUB/ODF require `mimetype` **first and stored**) applied to neither path the app used | a repacked EPUB that readers reject |
+
+**Fixed at the root.** `repackWithProgress` delegates to `Compression.repack()`, which owns
+the rules; the worker gets a copy so the caller's bytes survive; the size is recorded before
+the call. The Office action now works, and a repacked EPUB keeps `mimetype` first and stored
+— asserted in the suite, which now runs the action at all.
+
+**Why it survived.** Every test I had written ran images, audio, text, ZIP and `.dr` — the
+office path was the one action with no assertion. It had been broken since the worker was
+introduced in 2.4.0, through twenty-three releases.
+
+334 assertions: 214 in `test-node.js`, 120 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.26.0 — 2026-11-29
 
 Two files with the same name produced two outputs with the same name.
