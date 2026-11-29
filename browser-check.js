@@ -305,6 +305,23 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- the minifiers must not change what a file means -------------------- */
+  console.log('\nminifiers');
+  const minifierOutput = await page.evaluate(() => {
+    const css = '.a { content: "two  spaces"; background: url("data:image/svg+xml;utf8,<svg  />"); }\n/* gone */\n.b { margin : 0 auto ; }';
+    const html = '<div class="a">  hello   world  </div>\n<pre>  keep   this\n  exactly </pre>\n<!-- gone -->\n<p>  x  </p>';
+    const js = 'const s = "two  spaces";\n// gone\n/* gone */\nconst t = `keep   ${"x"}  too`;\n\n\nfunction f ( a , b ) { return a + b ; }';
+    return { css: minifyCss(css), html: minifyHtml(html), js: minifyJs(js) };
+  });
+  ok('CSS keeps the spaces inside a string', /content:"two {2}spaces"/.test(minifierOutput.css), minifierOutput.css);
+  ok('CSS keeps the contents of url()', /url\("data:image\/svg\+xml;utf8,<svg {2}\/>"\)/.test(minifierOutput.css), minifierOutput.css);
+  ok('CSS still removes the comment and the padding', !/gone/.test(minifierOutput.css) && /\.b\{margin:0 auto\}/.test(minifierOutput.css), minifierOutput.css);
+  ok('HTML keeps <pre> exactly', /<pre>  keep {3}this\n {2}exactly <\/pre>/.test(minifierOutput.html), minifierOutput.html);
+  ok('HTML still removes the comment', !/gone/.test(minifierOutput.html), minifierOutput.html);
+  ok('JS keeps a string literal', /"two {2}spaces"/.test(minifierOutput.js), minifierOutput.js);
+  ok('JS keeps a template literal', /`keep {3}\$\{"x"\} {2}too`/.test(minifierOutput.js), minifierOutput.js);
+  ok('JS still removes both kinds of comment', !/gone/.test(minifierOutput.js), minifierOutput.js);
+
   /* ---- a canvas that clamps must not be reported as a conversion ---------- */
   console.log('\nwhen the canvas is capped');
   // Safari clamps around 16.7 MP and the assignment to canvas.width silently yields a

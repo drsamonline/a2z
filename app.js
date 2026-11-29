@@ -456,12 +456,103 @@ async function convertImage(file) {
   }
 }
 
+/* ------------------------------------------------------------------ minify
+ *
+ * The first version of this collapsed `\s+` across the whole file, which is fine for
+ * JSON and wrong for everything else: `content: "a  b"`, a `url()` with spaces, the inside
+ * of `<pre>`, and a JS string literal all lost their whitespace. A minifier that changes
+ * what the file *means* is worse than no minifier, so this one scans first and only
+ * collapses whitespace in the places where whitespace carries no meaning.
+ *
+ * `protect()` returns the regions that must survive verbatim, as [start, end) pairs. The
+ * collapse then runs only between them.
+ */
+
+function protectRegions(text, patterns) {
+  const regions = [];
+  let index = 0;
+  while (index < text.length) {
+    let matched = null;
+    for (const pattern of patterns) {
+      pattern.lastIndex = index;
+      const match = pattern.exec(text);
+      if (match && (!matched || match.index < matched.index)) matched = match;
+    }
+    if (!matched) break;
+    regions.push([matched.index, matched.index + matched[0].length]);
+    index = matched.index + matched[0].length;
+  }
+  return regions;
+}
+
+function collapseOutside(text, regions, collapse) {
+  let out = '';
+  let at = 0;
+  for (const [start, end] of regions) {
+    out += collapse(text.slice(at, start));
+    out += text.slice(start, end);
+    at = end;
+  }
+  out += collapse(text.slice(at));
+  return out;
+}
+
+const CSS_PROTECTED = [
+  /"(?:[^"\\]|\\.)*"/g,          // "…"  — spaces inside are part of the value
+  /'(?:[^'\\]|\\.)*'/g,          // '…'
+  /url\([^)]*\)/gi               // url( … ) — spaces inside are part of the value
+];
+
+const HTML_RAW_BLOCKS = [
+  /<pre\b[\s\S]*?<\/pre>/gi,
+  /<textarea\b[\s\S]*?<\/textarea>/gi,
+  /<script\b[\s\S]*?<\/script>/gi,
+  /<style\b[\s\S]*?<\/style>/gi
+];
+
+const JS_PROTECTED = [
+  /`(?:[^`\\]|\\.)*`/g,          // template literals
+  /"(?:[^"\\]|\\.)*"/g,
+  /'(?:[^'\\]|\\.)*'/g
+];
+
+/* Comments are removed only from the chunks *between* protected regions, so a `//` inside
+ * a string and a `/*` inside a CSS value survive. Removing them globally was the bug in the
+ * first pass: it stripped the comments and then left the strings alone, which is right, but
+ * protecting the comments as well meant they were never removed at all. */
+
+function minifyCss(text) {
+  const regions = protectRegions(text, CSS_PROTECTED);
+  return collapseOutside(text, regions, chunk =>
+    chunk.replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*([{}:;,>+~])\s*/g, '$1')
+  ).replace(/;}/g, '}').trim();
+}
+
+function minifyHtml(text) {
+  const regions = protectRegions(text, HTML_RAW_BLOCKS);
+  return collapseOutside(text, regions, chunk =>
+    chunk.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/[\t\r\n]+/g, ' ').trim()
+  ).trim();
+}
+
+function minifyJs(text) {
+  const regions = protectRegions(text, JS_PROTECTED);
+  return collapseOutside(text, regions, chunk =>
+    chunk.replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/[\t\r]+/g, '')
+      .replace(/\n{2,}/g, '\n')
+  ).trim();
+}
+
 function minifyText(text, ext) {
   if (['json', 'ipynb', 'map'].includes(ext)) return JSON.stringify(JSON.parse(text));
   if (['jsonl', 'ndjson'].includes(ext)) return text.split(/\r?\n/).map(line => line.trim() ? JSON.stringify(JSON.parse(line)) : '').filter(Boolean).join('\n');
-  if (['html', 'htm', 'xhtml', 'xml', 'svg', 'xsl', 'xslt', 'xsd', 'rss', 'atom', 'wsdl', 'plist', 'vue', 'svelte'].includes(ext)) return text.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/[\t\r\n]+/g, ' ').trim();
-  if (['css', 'scss', 'less'].includes(ext)) return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{}:;,>+~])\s*/g, '$1').replace(/;}/g, '}').trim();
-  if (['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx'].includes(ext)) return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/[\t\r]+/g, '').replace(/\n{2,}/g, '\n').trim();
+  if (['html', 'htm', 'xhtml', 'xml', 'svg', 'xsl', 'xslt', 'xsd', 'rss', 'atom', 'wsdl', 'plist', 'vue', 'svelte'].includes(ext)) return minifyHtml(text);
+  if (['css', 'scss', 'less'].includes(ext)) return minifyCss(text);
+  if (['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx'].includes(ext)) return minifyJs(text);
   return text;
 }
 

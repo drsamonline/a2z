@@ -3,6 +3,35 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.25.0 — 2026-11-29
+
+The minifier was corrupting files.
+
+**It collapsed whitespace across the whole file.** That is right for JSON and wrong for
+everything else, and the damage is silent:
+
+| input | what the old minifier did |
+|---|---|
+| `content: "two  spaces"` | became `content:"two spaces"` — a different string |
+| `url("data:…,<svg  />")` | the data URI was rewritten |
+| `<pre>  keep   this` | the preformatted block was reflowed |
+| `` `keep   ${x}` `` | the template literal lost its spacing |
+
+**Rewritten with a scanner.** `protectRegions()` finds the places where whitespace carries
+meaning — quoted strings, `url(…)`, template literals, `<pre>`, `<textarea>`, `<script>`,
+`<style>` — and whitespace is collapsed only between them. Comments are removed from the
+unprotected chunks, so a `//` inside a string survives and a real comment does not.
+
+**A bug in my own first attempt, caught by the output.** The first version protected the
+comments along with the strings, so they were never removed — the minifier stopped minifying.
+Protecting a region and deleting it are opposites, and I had written both.
+
+Eight assertions now hold the behaviour: two for CSS, two for HTML, three for JS, and one
+that comments still go.
+
+321 assertions: 210 in `test-node.js`, 113 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.24.0 — 2026-11-29
 
 An image that would have come out cropped, reported as a success.
