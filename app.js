@@ -347,6 +347,23 @@ function baseName(name) {
   return clean.replace(/\.[^.]+$/, '') || clean;
 }
 
+/* Two files can share a name — a photo from each of two folders is the ordinary case. Two
+ * outputs sharing one name is not: the second download overwrites the first, and a ZIP with
+ * duplicate entries loses one on extraction. Names are made unique per run. */
+function uniqueName(name, taken) {
+  if (!taken.has(name)) return name;
+  // Split at the *first* dot, so photo.txt.gz becomes photo-2.txt.gz rather than
+  // photo.txt-2.gz — the number belongs to the name, not to the last extension.
+  const dot = name.indexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const suffix = dot > 0 ? name.slice(dot) : '';
+  for (let n = 2; n < 10000; n++) {
+    const candidate = stem + '-' + n + suffix;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return stem + '-' + Date.now() + suffix;
+}
+
 function outputName(name, extension) {
   return `${baseName(name)}.${extension}`;
 }
@@ -858,14 +875,22 @@ processButton.addEventListener('click', async () => {
   try {
     // One archive for a batch is what "compress to ZIP" means; zipping each file on its
     // own and then bundling the results would be two layers of nothing.
+    const usedNames = new Set();
+
     if (action === 'zip' && files.length > 1) {
       setStatus(`Building one archive from ${files.length} files…`);
       const entries = [];
-      for (const file of files) entries.push({
-        name: file.name,
-        bytes: new Uint8Array(await file.arrayBuffer()),
-        date: entryDate()
-      });
+      const archiveNames = new Set();
+      for (const file of files) {
+        // Two files can share a name; two entries in one ZIP cannot without losing one.
+        const name = uniqueName(file.name, archiveNames);
+        archiveNames.add(name);
+        entries.push({
+          name,
+          bytes: new Uint8Array(await file.arrayBuffer()),
+          date: entryDate()
+        });
+      }
       const archived = await inWorkerOrHere('zip', { entries, level, smart: true }, reportProgress('the batch'));
       const total = files.reduce((sum, file) => sum + file.size, 0);
       const output = {
@@ -873,6 +898,7 @@ processButton.addEventListener('click', async () => {
         name: 'a2z-files.zip'
       };
       outputFiles.push(output);
+      window.__lastOutput = output.blob;
       resultRow(output, total);
       successes = files.length;
     } else {
@@ -892,6 +918,8 @@ processButton.addEventListener('click', async () => {
               continue; // the .dr inspector renders its own report
             }
             for (const output of outputs) {
+              output.name = uniqueName(output.name, usedNames);
+              usedNames.add(output.name);
               outputFiles.push(output);
               window.__lastOutput = output.blob;
               resultRow(output, outputs.length > 1 ? 0 : file.size);

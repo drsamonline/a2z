@@ -3,6 +3,30 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.26.0 — 2026-11-29
+
+Two files with the same name produced two outputs with the same name.
+
+**The ordinary case.** A photo called `photo.jpg` in two folders is what a person actually
+drops. Both converted to `photo.jpg`, so the second download overwrote the first — and the
+batch archive held two entries called `photo.jpg`, which loses one on extraction. The app
+reported success in both cases.
+
+**Names are now unique per run:** `photo.txt.gz` and `photo-2.txt.gz`. The number goes
+before the *first* extension, so `photo.txt.gz` becomes `photo-2.txt.gz`, not
+`photo.txt-2.gz` — it belongs to the name, not to the last suffix. The same rule applies to
+the entries inside a batch archive, so nothing in a ZIP is ever dropped for sharing a name.
+
+Four assertions: the outputs differ, the numbering lands before the extensions, the archive
+keeps both files, and its entries are named apart too.
+
+**A test-hook gap found on the way:** `window.__lastOutput` was set only in the per-file
+path, so the batch archive was invisible to the suite — it read the previous action's blob
+and failed with "invalid zip data". The batch branch sets it now.
+
+325 assertions: 210 in `test-node.js`, 117 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.25.0 — 2026-11-29
 
 The minifier was corrupting files.

@@ -305,6 +305,54 @@ async function main() {
   ok('a target size is honoured or honestly missed', /fits 40 KB|could not reach 40 KB/.test(targetResult), targetResult.slice(0, 140));
   ok('the achieved quality is reported', /quality \d+%/.test(targetResult), targetResult.slice(0, 140));
 
+  /* ---- two files with one name must not produce one output ---------------- */
+  console.log('\nwhen two files share a name');
+  const duplicate = await page.evaluate(async () => {
+    document.querySelector('#clear-files').click();
+    addFiles([
+      new File(['first content'], 'photo.txt', { type: 'text/plain', lastModified: 1000 }),
+      new File(['second content'], 'photo.txt', { type: 'text/plain', lastModified: 2000 })
+    ]);
+    const select = document.getElementById('action-select');
+    select.value = 'gzip';
+    select.dispatchEvent(new Event('change'));
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelectorAll('#results .save-one').length >= 2) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+    const names = Array.from(document.querySelectorAll('#results .save-one'))
+      .map(button => button.parentElement.querySelector('b').textContent.trim());
+
+    // And the batch archive: two entries with one name would lose one on extraction.
+    document.querySelector('#clear-files').click();
+    addFiles([
+      new File(['first content'], 'photo.txt', { type: 'text/plain', lastModified: 1000 }),
+      new File(['second content'], 'photo.txt', { type: 'text/plain', lastModified: 2000 })
+    ]);
+    select.value = 'zip';
+    select.dispatchEvent(new Event('change'));
+    document.getElementById('process-button').click();
+    await new Promise(resolve => {
+      const tick = () => {
+        if (document.querySelectorAll('#results .save-one').length >= 1) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+    const archive = outputFiles[outputFiles.length - 1].blob;
+    const entries = await Compression.unzip(new Uint8Array(await archive.arrayBuffer()));
+    return { names, entries: entries.map(entry => entry.name) };
+  });
+  ok('the two outputs are named apart', duplicate.names.length === 2 && duplicate.names[0] !== duplicate.names[1], duplicate.names.join(', '));
+  ok('the second output is numbered before its extensions', /^photo-2\.txt\.gz$/.test(duplicate.names[1]), duplicate.names[1]);
+  ok('the batch archive keeps both files', duplicate.entries.length === 2, duplicate.entries.join(', '));
+  ok('the archive entries are named apart too', duplicate.entries[0] !== duplicate.entries[1], duplicate.entries.join(', '));
+  await clearQueue(page);
+
   /* ---- the minifiers must not change what a file means -------------------- */
   console.log('\nminifiers');
   const minifierOutput = await page.evaluate(() => {
