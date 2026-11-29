@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.17.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
+Version: 2.18.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 ---
 
@@ -55,7 +55,7 @@ Version: 2.17.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 | 40 | **Store decision measured per entry** for anything ≤ 4 MiB | `compression.js` `storeDecision()` | `test-node.js`: 5 assertions, incl. a PNG that must be stored |
 | 41 | Target-size image compression, with the quality it settled on | `app.js` `convertImage()` | browser suite: *a target size is honoured or honestly missed* |
 | 42 | Minify and PDF paths have assertions | — | browser suite: *minified JSON is smaller than the source* |
-| 43 | **Interface in English, Hindi and Gujarati** — one string table, 79 keys | `i18n.js` | browser suite: 8 language assertions |
+| 43 | **Interface in English, Hindi and Gujarati** — one string table, 146 keys, covering the whole page | `i18n.js` | `test-node.js`: *every visible string is translated or on the allowlist* |
 | 44 | Technical identifiers stay verbatim across a language switch | `i18n.js` | browser suite: *backend identifiers stay verbatim* |
 | 45 | **Two workers**, jobs round-robined; two files in flight | `engine.js`, `app.js` | browser suite: *four jobs all complete across the pool* |
 | 46 | **Coverage measured**: 95.2% statements over the three modules | c8, CI step | table below |
@@ -135,12 +135,12 @@ Version: 2.17.0 · Updated: 2026-11-29 · Owner: Dr Sohil Momin
 
 | Suite | Assertions | Command |
 |---|---|---|
-| Node | 199 | `node test-node.js` |
+| Node | 200 | `node test-node.js` |
 | Headless Chromium | 88 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **287** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **288** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
@@ -153,7 +153,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 
 | Phase | What | Blocked by | Exit test defined |
 |---|---|---|---|
-| ~~6~~ | ~~i18n — English, Hindi, Gujarati~~ | **done** in 2.7.0 | browser suite: 8 assertions |
+| ~~6~~ | ~~i18n — English, Hindi, Gujarati~~ | **done in 2.7.0 for the workspace, and finished in 2.18.0 for the whole page** | `test-node.js`: coverage assertion over every text node |
 | ~~7~~ | ~~Service worker, so one visit is enough to run offline~~ | **done** in 2.9.0 | browser suite: offline reload |
 | 8 | Payload verification (per-block SHA-256) | a WebAssembly build of `ziptastic` | yes — and explicitly conditional |
 | — | Everything else the plan listed is done; the remaining items are decisions, recorded in `docs/ENHANCEMENTS.md` | — | — |

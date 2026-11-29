@@ -154,16 +154,58 @@ function i18nSection() {
   const missingInJs = jsKeys.filter(key => I18n.t(key) === key);
   ok('every I18n.t key in the scripts exists in the table', missingInJs.length === 0, missingInJs.join(', '));
 
+  // Coverage: every visible text node in the page body is either translated or on an
+  // allowlist of proper nouns, identifiers and format lists that must stay as they are.
+  const ALLOWED = new Set([
+    'a2z', 'English', 'हिन्दी', 'ગુજરાતી', 'gzip', 'deflate', 'ZIP', 'ziptastic', 'fflate',
+    'export-kit', 'HCS', 'heavenzip', 'kosh', 'lexora', 'compfactory', 'smlz',
+    'Dr. Sohil Momin', 'drsamonline.github.io', 'PolyForm Noncommercial 1.0.0',
+    'ZIP', 'JPG · PNG · WebP · AVIF · TIFF · HEIC · JXL · RAW · SVG',
+    'WAV · MP2/3 · M4A · AAC · OGG · FLAC · APE · WMA',
+    'PDF · DOC/X · XLS/X · PPT/X · ODF · EPUB · APK · JAR',
+    'HTML · XML · CSS · JS · JSON · JSONL · Markdown · Python · Rust · Swift',
+    'ZIP · GZ · EPUB · CBZ · JAR · WAR · APK · KMZ · VSIX · DR',
+    'ziptastic c folder/', 'ziptastic d file.dr', 'and', 'The CHCE fleet', 'This repository',
+    'the vendored source vault', 'the engine', 'the orchestrator', 'the file workbench',
+    'the text canonicaliser', 'the rules', 'the browser front door', 'the CHCE reader — you are here',
+    'the family overview', 'the format, as this reader implements it', 'the engine', 'the build plan'
+  ]);
+  const body = html.split('<body')[1] || '';
+  const withoutScripts = body
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<svg[\s\S]*?<\/svg>/g, '');
+  const untranslated = [];
+  const textNode = />([^<>]{3,})</g;
+  let node;
+  while ((node = textNode.exec(withoutScripts)) !== null) {
+    const text = node[1].trim();
+    if (!text || /^[\d\s.,:%/·—\-+()↑↓›]+$/.test(text)) continue;
+    const tagStart = withoutScripts.lastIndexOf('<', node.index);
+    const tag = withoutScripts.slice(tagStart, node.index + 1);
+    if (/data-i18n/.test(tag)) continue;
+    const before = withoutScripts.slice(Math.max(0, tagStart - 400), tagStart);
+    if (/data-i18n="[^"]*"[^>]*>\s*$/.test(before)) continue;
+    if (ALLOWED.has(text.replace(/&amp;/g, '&'))) continue;
+    untranslated.push(text.slice(0, 60));
+  }
+  ok('every visible string is translated or on the allowlist', untranslated.length === 0,
+    untranslated.slice(0, 6).join(' | '));
+
   // Three languages, none of them empty.
   const entries = source.match(/^\s*'[a-z0-9.]+':\s*\{/gm) || [];
   ok('the table has at least 60 keys', entries.length >= 60, String(entries.length));
   let incomplete = 0;
   const seen = new Set();
-  const keyPattern = /'([a-z0-9.]+)':\s*\{\s*en:\s*'((?:[^'\\]|\\.)*)'\s*,\s*hi:\s*'((?:[^'\\]|\\.)*)'\s*,\s*gu:\s*'((?:[^'\\]|\\.)*)'\s*\}/g;
+  // Values may be single- or double-quoted: an entry containing an apostrophe is easier to
+  // write with double quotes, and the test should not care which.
+  const Q = `(?:'((?:[^'\\\\]|\\\\.)*)'|"((?:[^"\\\\]|\\\\.)*)")`;
+  const keyPattern = new RegExp(`'([a-z0-9.]+)':\\s*\\{\\s*en:\\s*${Q}\\s*,\\s*hi:\\s*${Q}\\s*,\\s*gu:\\s*${Q}\\s*\\}`, 'g');
   let match;
   while ((match = keyPattern.exec(source)) !== null) {
     seen.add(match[1]);
-    if (!match[2].trim() || !match[3].trim() || !match[4].trim()) incomplete++;
+    const values = [match[2] || match[3], match[4] || match[5], match[6] || match[7]];
+    if (values.some(value => !value || !value.trim())) incomplete++;
   }
   equal('every key carries en, hi and gu', seen.size, entries.length);
   equal('no language is left empty', incomplete, 0);

@@ -897,7 +897,7 @@ function drHeaderRow(label, value, mono) {
 
 function renderDrReport(report, filename) {
   if (!report) {
-    drReport.innerHTML = '<p class="text-sm text-slate-500">No archive loaded yet. The report appears here: header, verdict, block table, integrity checks and the trailer\'s manifest digest.</p>';
+    drReport.innerHTML = '<p class="text-sm text-slate-500">' + escapeHtml(I18n.t('dr.empty')) + '</p>';
     return;
   }
   if (report.error && report.legacy) {

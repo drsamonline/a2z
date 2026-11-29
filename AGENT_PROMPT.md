@@ -87,10 +87,10 @@ phase table in `README.md` after every phase, and commit as
 
 ### Phases not started
 
-- ~~**6 — i18n.**~~ **Done in 2.7.0**: one string table (`i18n.js`), `data-i18n` markup,
-  a switcher, `?lang=`, and an assertion that `RANS_CTX`, `ZTIX` and `crc32` survive a
-  language switch. The report's long diagnostic sentences stay English on purpose — they
-  quote the format spec.
+- ~~**6 — i18n.**~~ **Done in 2.7.0 for the workspace, finished in 2.18.0**: one string table
+  (`i18n.js`, 146 keys), `data-i18n` markup, a switcher, `?lang=`, an assertion that
+  `RANS_CTX`, `ZTIX` and `crc32` survive a language switch, and a coverage assertion over
+  every visible text node with an explicit allowlist for proper nouns and format lists.
 - ~~**7 — a service worker.**~~ **Done in 2.9.0**: `sw.js` precaches the app, serves
   cache-first with a background refresh, and caches nothing of the user's. The exit test is
   an assertion: the browser suite registers the worker, goes offline, reloads, and checks
@@ -115,7 +115,7 @@ phase table in `README.md` after every phase, and commit as
 ## 6. Verification
 
 ```bash
-node test-node.js        # 199 assertions — the reader, the engine, byte arithmetic
+node test-node.js        # 200 assertions — the reader, the engine, byte arithmetic
 node browser-check.js    # 88 assertions — the page, driven in headless Chromium
 ```
 

@@ -3,6 +3,35 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.18.0 — 2026-11-29
+
+Phase 6 was declared done while half the page was still English. Now it is not.
+
+**The gap, measured.** A script that walks every visible text node in the page body and
+asks whether it has a `data-i18n` ancestor found **96 strings** with none: the whole
+Compression section, the whole Ziptastic panel, the Formats grid, the three steps, the
+footer, the audio bitrates, the queue checkbox. The assertion for phase 6 only checked the
+keys it already had, which is exactly the shape of test that cannot find this.
+
+**What is translated now** — 61 more keys, three languages: the compression cards and their
+body text, the Ziptastic panel (label, intro, can/cannot, the engine command, the empty
+state, the split-part hint), the formats grid with its five card bodies, the three steps and
+their bodies, the footer, the conversion note, and the queue checkbox.
+
+**What is deliberately not**, and now written down as an allowlist in the test: proper nouns
+(`a2z`, `ziptastic`, `fflate`, `export-kit`, the seven fleet members), language names in
+their own script, the licence name, the domain, the format lists
+(`JPG · PNG · WebP · …`), the two shell commands, and the fleet nav — that nav is the same
+English block in every repository of the family, and translating it in one of them would
+make the family's own pages disagree.
+
+**The assertion is now the real one:** every visible string is either translated or on that
+allowlist, and the test fails on the 97th. That is the difference between "we translated the
+strings we had" and "the page is translated".
+
+288 assertions: 200 in `test-node.js`, 88 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations.
+
 ## 2.17.0 — 2026-11-29
 
 An accessibility audit found four real problems, and the fixtures were proved reproducible.
