@@ -3,6 +3,42 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.31.0 — 2026-11-30
+
+Asked to wire up the ziptastic WebAssembly build. There isn't one — so this is the contract
+for it, and the app now states which side of it it is on.
+
+**The check, and what it found.** No `.wasm` file exists in any of the eight repositories; the
+ziptastic release assets are `linux-x86_64` and `windows-x86_64.exe`; its CI artefacts are the
+same two; there is no wasm branch, no wasm repository, and no emscripten build script. The
+HCS vault's nineteen `emscripten` references are zstd's own vendor examples.
+
+| looked at | result |
+|---|---|
+| release assets, `v1.4.5` | linux + windows only |
+| CI artefacts | `ziptastic-windows`, `ziptastic-1.4.5-linux-x86_64` |
+| branches | `main`, two fix branches |
+| code search, whole account | **0** `.wasm` files |
+
+**`docs/WASM.md`** is the contract for the day it lands: the exports a2z needs
+(`chce_version`, `chce_decode`, `chce_decode_block`, `chce_last_error`), no network or
+filesystem, a stated memory ceiling, ~500 KB as the on-demand budget, deterministic error
+codes rather than traps, and the licence note. It says plainly what a2z can and cannot prove
+today.
+
+**`scripts/wasm-probe.js`** checks for `vendor/chce.wasm`. Absent — the current, documented
+state — it exits 0 and says so. Present, it validates the magic, the version, the size
+budget and the glue's exports, and fails on any mismatch. It is in CI, so the day a build
+appears it is checked rather than assumed.
+
+**The report says which case it is.** The verdict line now reads *"no decoder module is
+loaded (docs/WASM.md)"*, and switches to *"a decoder module is loaded"* the moment
+`window.CHCEWasm` exists. Checked by global, so the "makes no network request" property is
+untouched. One assertion holds it.
+
+355 assertions: 214 in `test-node.js`, 141 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.30.0 — 2026-11-29
 
 Six behaviours that worked were never asserted — and one that mattered was security.

@@ -1124,8 +1124,13 @@ function renderDrReport(report, filename) {
   const h = report.header;
   const s = report.summary;
   const failed = report.checks.filter(c => !c.ok);
+  const decoderLoaded = decoderIsLoaded();
+  const decoderLine = decoderLoaded ?
+    'A decoder module is loaded, so the payloads can be decoded here.' :
+    'The payloads themselves need <code class="bg-white px-1">ziptastic d</code> to decode — no decoder module is loaded (<a class="underline" href="https://github.com/drsamonline/a2z/blob/main/docs/WASM.md">docs/WASM.md</a>).';
+
   const verdict = failed.length === 0 ?
-    `<div class="border border-emerald-200 bg-emerald-50 p-3"><p class="text-sm font-extrabold text-emerald-800">${escapeHtml(I18n.t('dr.sound'))} — ${report.checks.length} ${escapeHtml(I18n.t('dr.checks.passed'))}</p><p class="mt-1 text-xs leading-5 text-emerald-700">Header, block table, sizes and manifest digest all agree. The payloads themselves need <code class="bg-white px-1">ziptastic d</code> to decode.</p></div>` :
+    `<div class="border border-emerald-200 bg-emerald-50 p-3"><p class="text-sm font-extrabold text-emerald-800">${escapeHtml(I18n.t('dr.sound'))} — ${report.checks.length} ${escapeHtml(I18n.t('dr.checks.passed'))}</p><p class="mt-1 text-xs leading-5 text-emerald-700">Header, block table, sizes and manifest digest all agree. ${decoderLine}</p></div>` :
     `<div class="border border-amber-200 bg-amber-50 p-3"><p class="text-sm font-extrabold text-amber-800">${failed.length} ${escapeHtml(I18n.t('dr.failed'))}</p><p class="mt-1 text-xs leading-5 text-amber-700">${escapeHtml(failed.map(c => c.name).join(', '))}. A stream that fails these is refused by ziptastic too.</p></div>`;
 
   const transformList = h.layerList.length ?
@@ -1273,6 +1278,12 @@ function drTextReport(report, filename) {
 }
 
 /* D7 — the same report as Markdown, for pasting into an issue. */
+/* A decoder module is optional and, today, absent (docs/WASM.md). Checked by global, so
+ * asking costs no request and the "makes no network request" property survives. */
+function decoderIsLoaded() {
+  return typeof window.CHCEWasm !== 'undefined';
+}
+
 function drMarkdownReport(report, filename) {
   const lines = [];
   lines.push('# a2z — ziptastic report');
@@ -1287,7 +1298,8 @@ function drMarkdownReport(report, filename) {
   const failed = report.checks.filter(c => !c.ok);
   lines.push(failed.length ?
     '**' + failed.length + ' check(s) failed:** ' + failed.map(c => c.name).join(', ') :
-    '**Structurally sound** — ' + report.checks.length + ' checks passed. Payloads need `ziptastic d` to decode.');
+    '**Structurally sound** — ' + report.checks.length + ' checks passed. ' +
+    (decoderIsLoaded() ? 'Payloads decoded by the loaded module.' : 'Payloads need `ziptastic d` to decode; no decoder module is loaded.'));
   lines.push('');
   lines.push('| field | value |');
   lines.push('|---|---|');

@@ -22,6 +22,8 @@ jobs:
         run: node scripts/fuzz.js 3000
       - name: The page is within its weight budget
         run: node scripts/perf-budget.js
+      - name: A decoder module, if one is present, matches the contract
+        run: node scripts/wasm-probe.js
       - name: Coverage of the three modules
         run: |
           npm install --no-save --no-fund --no-audit c8@10

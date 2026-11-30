@@ -241,6 +241,8 @@ async function main() {
   await new Promise(r => setTimeout(r, 400));
 
   const report = await page.$eval('#dr-report', el => el.textContent);
+  ok('the report says no decoder module is loaded',
+    /no decoder module is loaded/.test(report), report.slice(0, 240));
   ok('the verdict is rendered', /Structurally sound/.test(report), report.slice(0, 200));
   ok('the block count is reported', /3 blocks/.test(report), report.slice(0, 200));
   ok('the manifest digest is verified in the browser', /manifest digest/.test(report) && !/✕/.test(report), report.slice(0, 200));
