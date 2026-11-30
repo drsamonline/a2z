@@ -237,3 +237,11 @@ their own MIT and Apache-2.0 terms, and the two fonts are OFL; see [`NOTICE.md`]
 The CHCE format and the engines stay permissive — see `PROJECT_OVERVIEW.md` §6.
 
 Made by [Dr. Sohil Momin](https://drsamonline.github.io).
+
+---
+
+## Support
+
+**Sponsor:** [GitHub Sponsors](https://github.com/sponsors/drsamonline) · [Ko-fi](https://ko-fi.com/matneo) · [PayPal](https://paypal.me/drsohilmomin?locale.x=en_GB&country.x=IN) · [books](https://www.amazon.com/stores/author/B08ZT331LY/allbooks) · UPI `drsohilboi@ybl` — free, offline, no account
+
+Nothing is gated behind it: no accounts, no tracking.
