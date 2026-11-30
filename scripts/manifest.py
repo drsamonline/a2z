@@ -26,7 +26,7 @@ TRACKED = [
     "assets/fonts/dm-sans-var.woff2", "assets/fonts/manrope-var.woff2", "assets/icon.svg",
     "README.md", "LICENSE", "NOTICE.md", "PRIVACY.md", "SECURITY.md", "CHANGELOG.md", "VERSION",
     "PROJECT_OVERVIEW.md", "AGENT_PROMPT.md",
-    "docs/ZIPTASTIC.md", "docs/COMPRESSION.md", "docs/STATUS.md", "docs/ENHANCEMENTS.md",
+    "docs/ZIPTASTIC.md", "docs/COMPRESSION.md", "docs/STATUS.md", "docs/ENHANCEMENTS.md", "docs/STATE.md",
     "docs/shot.png", "docs/shot-dr.png",
     "docs/assets/badge-live.svg", "docs/assets/badge-build.svg", "docs/assets/badge-tests.svg",
     "docs/assets/badge-licence.svg", "docs/assets/badge-offline.svg", "docs/assets/badge-deps.svg",

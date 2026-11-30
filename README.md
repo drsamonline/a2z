@@ -5,7 +5,7 @@
 <p>
   <a href="https://drsamonline.github.io/a2z/"><img alt="live: online" src="docs/assets/badge-live.svg"></a>
   <a href="https://github.com/drsamonline/a2z/actions/workflows/test.yml"><img alt="build: green" src="docs/assets/badge-build.svg"></a>
-  <img alt="tests: 360 assertions" src="docs/assets/badge-tests.svg">
+  <img alt="tests: 362 assertions" src="docs/assets/badge-tests.svg">
   <a href="LICENSE"><img alt="licence: PolyForm NC 1.0.0" src="docs/assets/badge-licence.svg"></a>
   <img alt="offline: no network" src="docs/assets/badge-offline.svg">
   <img alt="runtime deps: 0 CDN" src="docs/assets/badge-deps.svg">
@@ -21,6 +21,7 @@
 |---|---|
 | [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) | what CHCE is, the eight members, the boundaries, the licence strategy |
 | [`AGENT_PROMPT.md`](AGENT_PROMPT.md) | the build plan: phases 0–8, each with its exit test |
+| [`docs/STATE.md`](docs/STATE.md) | **the resumable snapshot: where everything stands, and how to pick it up cold** |
 | [`docs/STATUS.md`](docs/STATUS.md) | **what is done, what is left, and the evidence for each** |
 | [`docs/ENHANCEMENTS.md`](docs/ENHANCEMENTS.md) | **every enhancement on the menu, ranked, with effort, risk and owner** |
 | [`docs/ZIPTASTIC.md`](docs/ZIPTASTIC.md) | the CHCE v8 format as this reader implements it, and why the encoder is not here |
@@ -157,7 +158,7 @@ covers the engine a2z does run.
 Two suites, no framework, no install:
 
 ```bash
-node test-node.js        # 214 assertions — the reader, the engine, and four streams the engine wrote
+node test-node.js        # 216 assertions — the reader, the engine, and four streams the engine wrote
 node browser-check.js    # 146 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
 

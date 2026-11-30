@@ -200,6 +200,14 @@ function consistencySection() {
   ok('sw.js declares a cache version', !!cacheMatch, swSource.slice(0, 80));
   equal('the cache version is the app version', cacheMatch && cacheMatch[1], appVersion);
 
+  // The changelog is the record of what shipped, so its newest heading is the version this
+  // tree is. Comparing VERSION to sw.js alone let both sit at 2.18.0 through fourteen
+  // releases — the two agreed with each other and neither agreed with the changelog.
+  const changelog = fs.readFileSync(path.join(__dirname, 'CHANGELOG.md'), 'utf8');
+  const newest = changelog.match(/^## ([0-9]+\.[0-9]+\.[0-9]+)/m);
+  ok('the changelog has a versioned entry', !!newest, changelog.slice(0, 40));
+  equal('VERSION is the newest changelog entry', appVersion, newest && newest[1]);
+
   // The badge and the README are both *generated* — comparing them to each other would
   // prove nothing. `scripts/badges.py` writes both from one run, and the CI step diffs the
   // result, which is where staleness is caught. Here we only assert they exist and carry a

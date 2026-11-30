@@ -157,6 +157,7 @@ def main():
         ("README.md", node_count, browser_count),
         ("AGENT_PROMPT.md", node_count, browser_count),
         ("docs/STATUS.md", node_count, browser_count),
+        ("docs/STATE.md", node_count, browser_count),
     ):
         full = os.path.join(ROOT, path)
         if not os.path.exists(full):
@@ -170,6 +171,7 @@ def main():
             text = re.sub(r'(node browser-check\.js\s+# )\d+( assertions)', r'\g<1>%d\g<2>' % browser_count, text)
         # docs/STATUS.md states the counts in a table rather than in a command comment.
         text = re.sub(r'(\| Node \| )\d+( \|)', r'\g<1>%d\g<2>' % node_count, text)
+        text = re.sub(r'(\| Headless Chromium \| )\d+( \|)', r'\g<1>%d\g<2>' % (browser_count or 0), text)
         if browser_count:
             text = re.sub(r'(\| Headless Chromium \| )\d+( \|)', r'\g<1>%d\g<2>' % browser_count, text)
             text = re.sub(r'(\| \*\*Total assertions\*\* \| \*\*)\d+(\*\*)', r'\g<1>%d\g<2>' % (node_count + browser_count), text)

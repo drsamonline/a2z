@@ -3,6 +3,23 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.33.0 — 2026-11-30
+
+A resumable snapshot, and the version drift that made one necessary.
+
+**`VERSION` said 2.18.0.** It had said 2.18.0 through fourteen releases, and `sw.js`'s cache
+name agreed with it — because the consistency test compared those two to *each other*. Two
+numbers that agree with nothing else are still wrong. The test now also compares `VERSION` to
+the newest heading in `CHANGELOG.md`, which is the record of what actually shipped.
+
+**`docs/STATE.md`** is the snapshot: where the repository is, what it does, how it is verified
+(every count with the command that produces it), what is left, how to pick it up cold, and the
+two rules the work is built on. It is written for someone with no memory of this session,
+which is what a saved state has to be.
+
+362 assertions: 216 in `test-node.js`, 146 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.32.0 — 2026-11-30
 
 The WebAssembly module landed, and a2z can now prove the payloads.

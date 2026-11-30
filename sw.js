@@ -20,7 +20,7 @@
 
 // Bumped with the app version. `test-node.js` asserts it matches VERSION, because a cache
 // name that never changes is a cache that never invalidates on a version bump.
-const VERSION = 'a2z-v2.18.0';
+const VERSION = 'a2z-v2.33.0';
 const APP = [
   './',
   'index.html',
