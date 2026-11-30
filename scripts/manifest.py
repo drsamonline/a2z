@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TRACKED = [
-    "index.html", "theme.css", "app.js", "compression.js", "dr-inspect.js", "engine.js", "worker.js", "sw.js", "i18n.js", "styles/app.css",
+    "index.html", "theme.css", "app.js", "compression.js", "dr-inspect.js", "engine.js", "worker.js", "sw.js", "i18n.js", "chce-wasm.js", "styles/app.css",
     "vendor/export-kit.js", "vendor/fflate.min.js", "vendor/pdf-lib.min.js",
     "assets/fonts/dm-sans-var.woff2", "assets/fonts/manrope-var.woff2", "assets/icon.svg",
     "README.md", "LICENSE", "NOTICE.md", "PRIVACY.md", "SECURITY.md", "CHANGELOG.md", "VERSION",
