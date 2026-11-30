@@ -42,15 +42,29 @@ function executablePath() {
   return undefined; // let Puppeteer use the browser it downloaded
 }
 
-async function launch(extraArgs) {
+async function launch(extraArgs, attempt) {
   const puppeteer = loadPuppeteer();
   const options = {
     headless: 'shell',
-    args: ['--no-sandbox', '--disable-dev-shm-usage'].concat(extraArgs || [])
+    args: ['--no-sandbox', '--disable-dev-shm-usage'].concat(extraArgs || []),
+    // A cold runner can take longer than Puppeteer's 30-second default to print its
+    // WebSocket endpoint — the browser itself is fine, the launch is just slow. This
+    // failure looked like a test failure in CI and was not.
+    timeout: 120000,
+    protocolTimeout: 180000
   };
   const path = executablePath();
   if (path) options.executablePath = path;
-  return puppeteer.launch(options);
+
+  const tries = attempt || 0;
+  try {
+    return await puppeteer.launch(options);
+  } catch (error) {
+    if (tries >= 2) throw error;
+    console.error('browser launch failed (' + error.message.split('\n')[0] + '), retrying');
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    return launch(extraArgs, tries + 1);
+  }
 }
 
 module.exports = { loadPuppeteer, launch, executablePath };
