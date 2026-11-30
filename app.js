@@ -1023,6 +1023,8 @@ const drDrop = document.getElementById('dr-drop');
 const drInput = document.getElementById('dr-input');
 const drReport = document.getElementById('dr-report');
 let drLastReport = null;
+let drLastBytes = null;
+let drDecoded = null;
 let drLastReportName = '';
 let drCompareReport = null;
 let drSort = { key: 'index', dir: 1 };
@@ -1090,6 +1092,25 @@ function drHeaderRow(label, value, mono) {
   return `<div class="border-b border-[#f0f0f0] px-2 py-1.5"><dt class="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">${escapeHtml(label)}</dt><dd class="text-sm ${mono ? 'dr-mono text-xs' : ''} text-slate-800">${value}</dd></div>`;
 }
 
+function wireDecodeButton(report, filename) {
+  const button = document.getElementById('dr-decode');
+  if (!button) return;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Decoding…';
+    try {
+      const decoded = await ChceWasm.decode(drLastBytes);
+      const expected = report.header.trueSize;
+      drDecoded = decoded.length === expected ?
+        'Decoded ' + decoded.length.toLocaleString('en-IN') + ' bytes — every block digest and the manifest matched, and the length is exactly the header\'s ' + expected.toLocaleString('en-IN') + '.' :
+        'Decoded ' + decoded.length.toLocaleString('en-IN') + ' bytes, but the header says ' + expected.toLocaleString('en-IN') + '. That is a disagreement worth reporting to the engine.';
+    } catch (error) {
+      drDecoded = 'The engine refused this stream: ' + (error.message || 'unknown error') + '. The structure above is still what the reader proved.';
+    }
+    renderDrReport(report, filename);
+  });
+}
+
 function renderDrReport(report, filename) {
   if (!report) {
     drReport.innerHTML = '<p class="text-sm text-slate-500">' + escapeHtml(I18n.t('dr.empty')) + '</p>';
@@ -1133,6 +1154,16 @@ function renderDrReport(report, filename) {
     `<div class="border border-emerald-200 bg-emerald-50 p-3"><p class="text-sm font-extrabold text-emerald-800">${escapeHtml(I18n.t('dr.sound'))} — ${report.checks.length} ${escapeHtml(I18n.t('dr.checks.passed'))}</p><p class="mt-1 text-xs leading-5 text-emerald-700">Header, block table, sizes and manifest digest all agree. ${decoderLine}</p></div>` :
     `<div class="border border-amber-200 bg-amber-50 p-3"><p class="text-sm font-extrabold text-amber-800">${failed.length} ${escapeHtml(I18n.t('dr.failed'))}</p><p class="mt-1 text-xs leading-5 text-amber-700">${escapeHtml(failed.map(c => c.name).join(', '))}. A stream that fails these is refused by ziptastic too.</p></div>`;
 
+  // P8 — the decoder module is 2.1 MB, so it is fetched only when someone asks. Until then
+  // the panel offers the action and says what it costs.
+  const canDecode = report.ok && drLastBytes;
+  const decodePanel = canDecode ? `<div class="mt-3 border border-[#e3e3e3] bg-[#fbfbfb] p-3" id="dr-decode-panel">
+    <p class="text-[11px] font-extrabold uppercase tracking-[.1em] text-slate-500">Payloads</p>
+    ${drDecoded ? `<p class="mt-1 text-sm leading-6 text-emerald-800">${escapeHtml(drDecoded)}</p>` :
+      `<p class="mt-1 text-xs leading-5 text-slate-600">The reader proves the structure. Decoding proves the bytes: the engine checks every block digest and the manifest. That needs the 2.1 MB WebAssembly module, fetched only now.</p>
+       <button id="dr-decode" class="mt-2 rounded-sm bg-[var(--color-primary)] px-3 py-2 text-xs font-bold text-white hover:bg-[#00508f]">Decode and verify payloads</button>`}
+  </div>` : '';
+
   const transformList = h.layerList.length ?
     h.layerList.map(l => `<span title="${escapeHtml(l.detail)}" class="inline-block border border-[#dcdcdc] bg-[#fafafa] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">${escapeHtml(l.name)}</span>`).join(' ') :
     '<span class="text-xs text-slate-500">none — the input was compressed as it arrived</span>';
@@ -1168,6 +1199,7 @@ function renderDrReport(report, filename) {
       </div>
     </div>
     <div class="mt-2">${verdict}</div>
+    ${decodePanel}
     <dl class="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-4">
       ${drHeaderRow('format', 'v' + h.version + (h.version === 8 ? ' · current' : ' · older'))}
       ${drHeaderRow('original size', prettySize(h.trueSize) + ' <span class="text-slate-500">(' + h.trueSize.toLocaleString() + ' B)</span>')}
@@ -1233,6 +1265,7 @@ function renderDrReport(report, filename) {
     if (picker) picker.click();
   });
 
+  wireDecodeButton(report, filename);
   const copyButton = document.getElementById('dr-copy');
   const saveButton = document.getElementById('dr-save');
   if (copyButton) copyButton.addEventListener('click', () => {
@@ -1359,6 +1392,8 @@ function renderDrCompare(a, b, nameA, nameB) {
 async function inspectDrFiles(list) {
   const chosen = Array.from(list || []);
   if (!chosen.length) return null;
+  // A new archive means a new decode: the previous result belongs to the previous stream.
+  drDecoded = null;
   // B2 — a split archive arrives as several files. If any of them carries a ZS01 footer,
   // they are reassembled rather than read one at a time.
   const parts = chosen.filter(file => file.name.match(/\.\d{3}$/) || file.size > 16);
@@ -1372,6 +1407,7 @@ async function inspectDrFiles(list) {
       label = chosen.length + ' parts of ' + (chosen[0].name.replace(/\.\d{3}$/, '') || 'a split archive');
       report = DrInspect.parse(joined.bytes);
       report.splitJoined = { parts: joined.count, bytes: joined.bytes.length };
+      drLastBytes = joined.bytes;
     } else if (joined.reason && /part \d+ of \d+ is missing|appears twice|disagree/.test(joined.reason)) {
       drReport.innerHTML = `<div class="border border-amber-200 bg-amber-50 p-3">
         <p class="text-[11px] font-extrabold uppercase tracking-[.1em] text-amber-800">Split archive, incomplete</p>
@@ -1384,6 +1420,7 @@ async function inspectDrFiles(list) {
   if (!report) {
     const bytes = new Uint8Array(await chosen[0].arrayBuffer());
     report = DrInspect.parse(bytes);
+    drLastBytes = bytes;
   }
   drLastReport = report;
   drLastReportName = label;

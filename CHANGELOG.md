@@ -3,6 +3,37 @@
 Every entry names what changed and the assertion count at that tag. The count is the
 number `node test-node.js` printed, not an estimate.
 
+## 2.32.0 — 2026-11-30
+
+The WebAssembly module landed, and a2z can now prove the payloads.
+
+**P8 is done.** `ziptastic` v1.5.0 shipped `ziptastic-1.5.0-wasm.zip`; the serial flavour is
+vendored as `vendor/ziptastic.wasm` (2.1 MB) + `vendor/ziptastic.js` (58 KB). A `.dr` report
+now offers **Decode and verify payloads**, and decoding runs the engine's own
+`zt_decompress` — which checks every per-block SHA-256 and the manifest digest, the one thing
+the reader alone could never prove.
+
+`tests/fixtures/prose.dr` decodes to its original **113,812 bytes, byte-identical**. In the
+browser it takes 794 ms including the fetch.
+
+**What wiring it up taught, all of it now written down:**
+
+| finding | consequence |
+|---|---|
+| the glue is an **ES module** (`import.meta`) | loaded with a dynamic `import()`, not a `<script>` tag. My first attempt failed with *"Cannot use 'import.meta' outside a module"* |
+| the module is **2.1 MB**, not the ~500 KB I guessed | the probe's budget is now 3 MB, measured rather than wished |
+| the serial build needs no `SharedArrayBuffer` | it works on Pages; the pthread flavour would not, because Pages cannot send COOP/COEP |
+| a `file://` page cannot `import()` a sibling | decode is unavailable from a USB stick, and the error says so |
+
+**Two assertions worth their weight.** The synthetic stream the suite builds has *fabricated*
+digests, and the engine refuses it with error code 6 — proving the reader's "structurally
+sound" and the engine's "the bytes are right" are different claims, and that a2z does not
+pretend otherwise. And the module is asserted **not fetched on load**: first paint stays at
+306 KB of the 320 KB budget, and the 2.1 MB arrives only when someone asks to decode.
+
+360 assertions: 214 in `test-node.js`, 146 in `browser-check.js`, 116 cross-checked fields
+against the engine, 3,000 fuzz iterations, 0 axe violations across three states.
+
 ## 2.31.0 — 2026-11-30
 
 Asked to wire up the ziptastic WebAssembly build. There isn't one — so this is the contract

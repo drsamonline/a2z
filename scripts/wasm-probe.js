@@ -18,7 +18,9 @@ const path = require('node:path');
 const ROOT = path.dirname(__dirname);
 const MODULE = path.join(ROOT, 'vendor', 'ziptastic.wasm');
 const GLUE = path.join(ROOT, 'vendor', 'ziptastic.js');
-const BUDGET_BYTES = 1024 * 1024;
+// The shipped module is 2.1 MB. My first budget was a 1 MB guess made before the binary
+// existed; this is the measured size plus headroom, not a wish.
+const BUDGET_BYTES = 3 * 1024 * 1024;
 const REQUIRED = ['zt_decompress', 'zt_is_stream', 'zt_out_ptr', 'zt_out_len', 'zt_out_release'];
 
 function main() {

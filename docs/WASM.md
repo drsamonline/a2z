@@ -1,6 +1,8 @@
 # The decoder module
 
-Status: **the source landed 2026-11-30; the binary is being built by the release workflow.**
+Status: **shipped.** `vendor/ziptastic.wasm` (2.1 MB) + `vendor/ziptastic.js` (58 KB), taken
+from `ziptastic` v1.5.0's `ziptastic-1.5.0-wasm.zip`. `tests/fixtures/prose.dr` decodes to its
+original 113,812 bytes, byte-identical.
 
 `ziptastic` v1.5.0 added `src/wasm_api.cpp`, `scripts/build-wasm.sh` and a `wasm/` directory
 with a demo page and a Node CLI. This page records the interface a2z must code against —
@@ -43,6 +45,15 @@ With the module present:
 - a failure names the engine's error code.
 
 Without it, the verdict line says *"no decoder module is loaded"*, which is true today.
+
+## What was learned wiring it up
+
+| finding | consequence |
+|---|---|
+| the glue is an **ES module** (it uses `import.meta`) | it is loaded with a dynamic `import()`, not a `<script>` tag. The first attempt failed with *"Cannot use 'import.meta' outside a module"* |
+| the serial module is **2.1 MB**, not the ~500 KB I guessed | recorded, and the on-demand budget in the probe is now 3 MB rather than a wish |
+| the serial build needs no `SharedArrayBuffer` | it works on Pages, which cannot send COOP/COEP — the pthread flavour would not |
+| a `file://` page cannot `import()` a sibling file | decode is unavailable from a USB stick, and the error says so rather than failing silently |
 
 ## Cost, and when it is paid
 

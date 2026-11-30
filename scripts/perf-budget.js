@@ -26,7 +26,7 @@ const FIRST_PAINT = [
   'assets/fonts/dm-sans-var.woff2', 'assets/fonts/manrope-var.woff2'
 ];
 
-const DEFERRED = ['vendor/pdf-lib.min.js', 'worker.js', 'sw.js'];
+const DEFERRED = ['vendor/pdf-lib.min.js', 'vendor/ziptastic.js', 'vendor/ziptastic.wasm', 'worker.js', 'sw.js'];
 
 const BUDGET_KB = 320;
 

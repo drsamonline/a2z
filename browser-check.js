@@ -241,6 +241,59 @@ async function main() {
   await new Promise(r => setTimeout(r, 400));
 
   const report = await page.$eval('#dr-report', el => el.textContent);
+  /* ---- P8: the decoder module proves the payloads ------------------------- */
+  console.log('\ndecoding the payloads');
+  const moduleNotFetchedYet = !requested.some(path => path.includes('ziptastic'));
+  ok('the decoder module is not fetched on load', moduleNotFetchedYet, requested.filter(p => p.includes('ziptastic')).join(', '));
+
+  // The synthetic stream above has fabricated digests. The engine must refuse it — that is
+  // the difference between "the structure looks consistent" and "the bytes are right".
+  const refused = await page.evaluate(async () => {
+    const button = document.getElementById('dr-decode');
+    if (!button) return 'no button';
+    button.click();
+    await new Promise(resolve => {
+      const tick = () => {
+        const panel = document.getElementById('dr-decode-panel');
+        if (panel && /Decoded|refused/.test(panel.textContent)) return resolve();
+        setTimeout(tick, 150);
+      };
+      tick();
+    });
+    return document.getElementById('dr-decode-panel').textContent.replace(/\s+/g, ' ');
+  });
+  ok('a stream with fabricated digests is refused by the engine', /refused/.test(refused), refused.slice(0, 160));
+
+  // A real one, written by the engine itself.
+  const realFixture = path.join(__dirname, 'tests', 'fixtures', 'prose.dr');
+  await (await page.$('#dr-input')).uploadFile(realFixture);
+  await page.waitForFunction(() => /manifest digest/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  await new Promise(r => setTimeout(r, 300));
+
+  const decodeOutcome = await page.evaluate(async () => {
+    const button = document.getElementById('dr-decode');
+    if (!button) return { text: 'no decode button' };
+    const started = Date.now();
+    button.click();
+    await new Promise(resolve => {
+      const tick = () => {
+        const panel = document.getElementById('dr-decode-panel');
+        if (panel && /Decoded|refused/.test(panel.textContent)) return resolve();
+        setTimeout(tick, 150);
+      };
+      tick();
+    });
+    return { ms: Date.now() - started, text: document.getElementById('dr-decode-panel').textContent.replace(/\s+/g, ' ') };
+  });
+  ok('decoding a real stream succeeds and the digests match', /Decoded/.test(decodeOutcome.text || ''), (decodeOutcome.text || '').slice(0, 160));
+  ok('the decoded length equals the header\'s true size', /header's/.test(decodeOutcome.text || ''), (decodeOutcome.text || '').slice(0, 160));
+  ok('the module is fetched when decoding is asked for', requested.some(p => p.includes('ziptastic')), requested.filter(p => p.includes('ziptastic')).join(', '));
+
+  // Back to the synthetic three-block stream: the assertions below count its rows.
+  await (await page.$('#dr-input')).uploadFile(drFile);
+  await page.waitForFunction(() => /manifest digest/.test(document.querySelector('#dr-report').textContent), { timeout: 15000 });
+  await new Promise(r => setTimeout(r, 250));
+
   ok('the report says no decoder module is loaded',
     /no decoder module is loaded/.test(report), report.slice(0, 240));
   ok('the verdict is rendered', /Structurally sound/.test(report), report.slice(0, 200));

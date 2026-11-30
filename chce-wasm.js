@@ -25,39 +25,39 @@
     return typeof root.createZiptastic === 'function';
   }
 
-  /* Fetch the glue and instantiate it. Resolves to the Emscripten module. */
+  /* Fetch the glue and instantiate it. Resolves to the Emscripten module.
+   *
+   * The glue is an **ES module** — it uses `import.meta` — so it is loaded with a dynamic
+   * import, not a <script> tag. Injecting it as a classic script fails with "Cannot use
+   * 'import.meta' outside a module", which is exactly what the first attempt did. */
   function load() {
     if (loaded) return Promise.resolve(loaded);
     if (modulePromise) return modulePromise;
 
-    modulePromise = new Promise(function (resolve, reject) {
-      var finish = function (factory) {
-        Promise.resolve(factory()).then(function (module) {
-          loaded = module;
-          resolve(module);
-        }).catch(reject);
-      };
-      if (available()) return finish(root.createZiptastic);
-      if (typeof document === 'undefined') {
-        return reject(new Error('No decoder module: vendor/ziptastic.js is not present (see docs/WASM.md).'));
-      }
-      var script = document.createElement('script');
-      script.src = 'vendor/ziptastic.js';
-      script.async = true;
-      script.onload = function () {
-        if (typeof root.createZiptastic !== 'function') {
-          modulePromise = null;
-          reject(new Error('vendor/ziptastic.js loaded but did not export a factory.'));
-          return;
+    var base = typeof document !== 'undefined' ? document.baseURI : 'file:///';
+    var url = new URL('vendor/ziptastic.js', base).href;
+
+    modulePromise = Promise.resolve()
+      .then(function () {
+        if (available()) return { default: root.createZiptastic };
+        return import(/* webpackIgnore: true */ url);
+      })
+      .then(function (mod) {
+        var factory = mod && (mod.default || mod.createZiptastic);
+        if (typeof factory !== 'function') {
+          throw new Error('vendor/ziptastic.js did not export a factory.');
         }
-        finish(root.createZiptastic);
-      };
-      script.onerror = function () {
+        return factory();
+      })
+      .then(function (module) {
+        loaded = module;
+        return module;
+      })
+      .catch(function (error) {
         modulePromise = null;
-        reject(new Error('No decoder module: vendor/ziptastic.js could not be loaded (see docs/WASM.md).'));
-      };
-      document.head.appendChild(script);
-    });
+        throw new Error('No decoder module: ' + (error && error.message ? error.message : 'vendor/ziptastic.js could not be loaded') +
+          '. On a file:// page the module cannot be imported — serve the folder over http, or decode with ziptastic d.');
+      });
     return modulePromise;
   }
 

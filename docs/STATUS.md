@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.31.0 · Updated: 2026-11-30 · Owner: Dr Sohil Momin
+Version: 2.32.0 · Updated: 2026-11-30 · Owner: Dr Sohil Momin
 
 ---
 
@@ -92,6 +92,9 @@ Version: 2.31.0 · Updated: 2026-11-30 · Owner: Dr Sohil Momin
 | 76 | Every action in the app is exercised by the suite at least once | — | empty ZIP, Download all, unzip, gunzip, deflate |
 | 77 | The report states whether a decoder module is loaded | `app.js` `decoderIsLoaded()` | browser suite: *the report says no decoder module is loaded* |
 | 78 | `docs/WASM.md` — the contract a decoder build must meet; `scripts/wasm-probe.js` checks it in CI | `docs/WASM.md` | `node scripts/wasm-probe.js` |
+| 79 | **Decode and verify payloads** — the engine checks every block digest and the manifest | `chce-wasm.js`, `app.js` | browser suite: *decoding a real stream succeeds and the digests match* |
+| 80 | A stream with fabricated digests is **refused** (error code 6) | `chce-wasm.js` | browser suite: *a stream with fabricated digests is refused by the engine* |
+| 81 | The 2.1 MB module is fetched only when decoding is asked for | `app.js` | browser suite: *not fetched on load* · perf budget counts it as on demand |
 | 60 | **Works from a `file://` URL**, with the main-thread fallback | `engine.js`, `app.js` | browser suite: *a file compresses from a file:// page* |
 | 61 | `VERSION`, the service-worker cache name and the badge agree | `test-node.js` consistency section | `node test-node.js` |
 
@@ -158,11 +161,11 @@ Version: 2.31.0 · Updated: 2026-11-30 · Owner: Dr Sohil Momin
 | Suite | Assertions | Command |
 |---|---|---|
 | Node | 214 | `node test-node.js` |
-| Headless Chromium | 141 | `node browser-check.js` |
+| Headless Chromium | 146 | `node browser-check.js` |
 | Cross-check vs engine | 116 fields | `node scripts/cross-check.js <binary>` |
 | Fuzz | 3,000 mutations | `node scripts/fuzz.js 3000` |
 | Accessibility | 0 violations | `node scripts/a11y-check.js` |
-| **Total assertions** | **355** | plus 116 fields, 3,000 mutations and an axe audit |
+| **Total assertions** | **360** | plus 116 fields, 3,000 mutations and an axe audit |
 
 Coverage, `npx c8` over the three modules: `compression.js` 91.7% statements / 69.2%
 branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% overall**.
@@ -177,7 +180,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 |---|---|---|---|
 | ~~6~~ | ~~i18n — English, Hindi, Gujarati~~ | **done in 2.7.0 for the workspace, and finished in 2.18.0 for the whole page** | `test-node.js`: coverage assertion over every text node |
 | ~~7~~ | ~~Service worker, so one visit is enough to run offline~~ | **done** in 2.9.0 | browser suite: offline reload |
-| 8 | Payload verification (per-block SHA-256) | a WebAssembly build of `ziptastic` — **checked 2026-11-30: none exists**; the contract is `docs/WASM.md` | yes — and explicitly conditional |
+| ~~8~~ | ~~Payload verification (per-block SHA-256)~~ | **done in 2.32.0** — the wasm module decodes and the engine verifies every digest; `prose.dr` round-trips byte-identical | `node scripts/wasm-probe.js`, browser suite |
 | — | Everything else the plan listed is done; the remaining items are decisions, recorded in `docs/ENHANCEMENTS.md` | — | — |
 
 ### 2.2 Operational items

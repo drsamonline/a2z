@@ -48,3 +48,14 @@ loaded on demand.
 
 Only the latin subset of each family is included, as a single variable `woff2`. That is
 what the Open Font License permits, and it is 61 KB instead of 282 KB.
+
+## ziptastic WebAssembly module
+
+`vendor/ziptastic.wasm` and `vendor/ziptastic.js` are the CHCE engine compiled to WebAssembly,
+from [ziptastic](https://github.com/drsamonline/ziptastic) v1.5.0
+(`ziptastic-1.5.0-wasm.zip`). Copyright 2026 Dr Sohil Momin, MIT licence. It is a derivative
+of the engine, not a reimplementation: the bytes it decodes are checked by the engine's own
+per-block SHA-256 and manifest digest.
+
+The serial flavour is the one vendored, because it needs no `SharedArrayBuffer` and therefore
+runs on GitHub Pages.
