@@ -1,5 +1,11 @@
 # a2z
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="a2z — The CHCE browser front end. Convert, compress, minify, unpack and inspect files on your own device — no upload, no account, no server, no telemetry, and no CDN." width="100%">
+</p>
+<!-- visual:end -->
+
 **The CHCE browser front end.** Convert, compress, minify, unpack and inspect files on your own device — no upload, no account, no server, no telemetry, and no CDN.
 
 <p>
