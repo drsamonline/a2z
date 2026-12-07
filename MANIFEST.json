@@ -481,6 +481,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:49:10Z"
+    },
+    "docs/play/i18n.js": {
+      "sha": "9dc873bd09e282e2c674bafe3d48cdddd0cbd644",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:49:13Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
