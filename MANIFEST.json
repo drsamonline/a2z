@@ -457,6 +457,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:48:57Z"
+    },
+    "docs/play/chce-wasm.js": {
+      "sha": "98636f351f82c78d6f8a60b87151c01ca15cf674",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:49:00Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
