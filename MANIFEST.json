@@ -421,6 +421,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:48:36Z"
+    },
+    "docs/robots.txt": {
+      "sha": "a4f63047f7cb443e41bd4d5ef18e28bfa76a4552",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:48:40Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
