@@ -433,6 +433,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:48:43Z"
+    },
+    ".github/workflows/build-apps.yml": {
+      "sha": "d10ad6aef68c30bbbf7b236e5c624208d949e6c8",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:48:46Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
