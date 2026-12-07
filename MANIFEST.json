@@ -505,6 +505,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:49:22Z"
+    },
+    "docs/play/worker.js": {
+      "sha": "a218d38b4910ff07d574ec16437ad9fbb195e5ac",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:49:25Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
