@@ -451,6 +451,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:48:53Z"
+    },
+    "docs/play/browser-check.js": {
+      "sha": "430641118a0178b14670b255af9b38c37fd6c2be",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:48:57Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
