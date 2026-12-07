@@ -493,6 +493,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:49:16Z"
+    },
+    "docs/play/tailwind.config.js": {
+      "sha": "138fe4de2e4a1fdda97bd731fc9553d6f8e71488",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:49:19Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
