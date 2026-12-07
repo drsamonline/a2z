@@ -445,6 +445,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:48:50Z"
+    },
+    "docs/play/app.js": {
+      "sha": "d9622ae9c56b4528e51d8d288ee6a280ea806a71",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:48:53Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
