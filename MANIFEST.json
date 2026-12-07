@@ -415,6 +415,12 @@
       "producer": "human",
       "class": "hand",
       "at": "2026-11-30T06:44:37Z"
+    },
+    "docs/index.html": {
+      "sha": "3eb9bb612744d9380a703c68660b03a9cb73e02c",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:48:36Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
