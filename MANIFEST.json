@@ -439,6 +439,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:48:46Z"
+    },
+    "docs/play/index.html": {
+      "sha": "f0f5750ce09eb8e471e36e3159856c411a71e3d4",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:48:50Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
