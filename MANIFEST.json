@@ -469,6 +469,12 @@
       "producer": "app-deliver@2026-11-04",
       "class": "generated",
       "at": "2026-12-07T16:49:03Z"
+    },
+    "docs/play/dr-inspect.js": {
+      "sha": "11718eed66c58ab70095f6194e367ea31f97250b",
+      "producer": "app-deliver@2026-11-04",
+      "class": "generated",
+      "at": "2026-12-07T16:49:06Z"
     }
   },
   "updated": "2026-11-30T06:44:37Z"
