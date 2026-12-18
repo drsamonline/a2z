@@ -3,7 +3,7 @@
 What is done, what is left, and the evidence for each. Every claim in this file is
 checkable from the repository; the command that checks it is in the last column.
 
-Version: 2.32.0 · Updated: 2026-11-30 · Owner: Dr Sohil Momin
+Version: 2.33.0 · Updated: 2026-12-18 · Owner: Dr Sohil Momin
 
 ---
 
@@ -188,7 +188,7 @@ branches, `dr-inspect.js` 98.5% / 81.4%, `i18n.js` 92.9% / 66.7% — **95.2% ove
 | # | Item | Blocked by | Notes |
 |---|---|---|---|
 | ~~O1~~ | ~~GitHub Pages is not enabled~~ | **live** — `status: built`, source `main` / `/`, HTTPS enforced | <https://drsamonline.github.io/a2z/> |
-| O2 | `a2z` missing from the fleet nav in `kosh`, `lexora`, `compfactory` | not cloned, not named by the owner | same one-line insert as the other four repos |
+| ~~O2~~ | ~~`a2z` missing from the fleet nav in `kosh`, `lexora`, `compfactory`~~ | **done** — the nav in all three links to a2z | checked in each repo's `docs/index.html` on 2026-12-18 |
 | ~~O3~~ | ~~`MANIFEST.json` freshness is manual~~ | **done** — `scripts/manifest.py --check` runs in CI | — |
 | ~~O4~~ | ~~No golden `.dr` fixture~~ | **done** — four fixtures from ziptastic 1.4.5 | `tests/fixtures/` |
 | ~~O5~~ | ~~No assertion for minify, PDF or audio~~ | **done** — all three have one | — |
