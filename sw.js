@@ -21,12 +21,20 @@
 // Bumped with the app version. `test-node.js` asserts it matches VERSION, because a cache
 // name that never changes is a cache that never invalidates on a version bump.
 const VERSION = 'a2z-v2.33.0';
+/* The offline shell. `scripts/check-sw.mjs` compares this list with the tree on every test run,
+ * and it is how `chce-wasm.js` was found: the page loads it at index.html:400 and the worker did
+ * not cache it, so a reload with no network would have failed to start the app.
+ *
+ * What is deliberately NOT here: `docs/` (the demo copies, badges and screenshots), `PAGES.json`,
+ * `assets/readme/card.svg`, `browser-check.js` and `tailwind.config.js`. None of them is loaded by
+ * the app, and caching a screenshot so that it works offline is not a feature. */
 const APP = [
   './',
   'index.html',
   'styles/app.css',
   'theme.css',
   'app.js',
+  'chce-wasm.js',
   'compression.js',
   'dr-inspect.js',
   'engine.js',

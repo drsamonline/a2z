@@ -24,6 +24,9 @@ jobs:
         run: node scripts/perf-budget.js
       - name: A decoder module, if one is present, matches the contract
         run: node scripts/wasm-probe.js
+
+      - name: The offline shell caches every file the page loads
+        run: node scripts/check-sw.mjs
       - name: Coverage of the three modules
         run: |
           npm install --no-save --no-fund --no-audit c8@10
