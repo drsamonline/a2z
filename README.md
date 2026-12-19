@@ -164,6 +164,11 @@ covers the engine a2z does run.
 Two suites, no framework, no install:
 
 ```bash
+```
+node test-node.js
+216 passed, 0 failed
+```
+
 node test-node.js        # 216 assertions — the reader, the engine, and four streams the engine wrote
 node browser-check.js    # 146 assertions — the page, driven in headless Chromium
 python3 scripts/badges.py  # regenerates docs/assets/badge-*.svg from the counts above
